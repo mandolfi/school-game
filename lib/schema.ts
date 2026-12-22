@@ -100,6 +100,19 @@ export const SCHEMA: string[] = [
     updated_by text,
     updated_at timestamptz NOT NULL DEFAULT now()
   )`,
+  `CREATE TABLE IF NOT EXISTS mt_goals (
+    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    family_id   uuid NOT NULL REFERENCES mt_families(id) ON DELETE CASCADE,
+    child_id    uuid REFERENCES mt_children(id) ON DELETE CASCADE,
+    label       text NOT NULL,
+    target_xp   int  NOT NULL CHECK (target_xp > 0),
+    period      text NOT NULL DEFAULT 'total' CHECK (period IN ('total','week')),
+    reward      text NOT NULL,
+    created_by  text NOT NULL,
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    delivered_at timestamptz,
+    archived_at timestamptz
+  )`,
 ];
 
 const readyFor = new WeakMap<Db, Promise<void>>();
