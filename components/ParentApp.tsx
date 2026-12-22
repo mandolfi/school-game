@@ -253,7 +253,7 @@ function AddGoal({ kids, onAdd }: { kids: { id: string; nickname: string }[]; on
 
 type Guarded = <T,>(fn: () => Promise<ApiResult<T>>) => Promise<ApiResult<T>>;
 interface DeviceRow { id: string; label: string | null; created_at: string; last_seen_at: string | null }
-interface Issued { code: string; emailed: boolean; emailError?: boolean }
+interface Issued { code: string; emailed: boolean; emailError?: boolean; emailErrorReason?: string }
 
 function Devices({ guarded, onRevoked }: { guarded: Guarded; onRevoked: (id: string) => Promise<boolean> }) {
   const { t, lang } = useI18n();
@@ -291,7 +291,7 @@ function Devices({ guarded, onRevoked }: { guarded: Guarded; onRevoked: (id: str
       {issued && (
         <p>{t("parent.pairInfo", { min: 10 })} <b className="chip sun">{issued.code}</b>
           {issued.emailed && <> · {t("parent.mailSent")}</>}
-          {issued.emailError && <> · {t("parent.mailFailed")}</>}</p>
+          {issued.emailError && <> · {t("parent.mailFailed")} <small className="muted">({issued.emailErrorReason})</small></>}</p>
       )}
       {err && <p className="err">{err}</p>}
       <h3>{t("parent.deviceList")}</h3>
@@ -330,7 +330,7 @@ function Invite({ guarded }: { guarded: Guarded }) {
       <button>{email.trim() ? t("parent.inviteSend") : t("parent.genCode")}</button>
       {issued && <p>{t("parent.codeInfo")} <b className="chip sun">{issued.code}</b>
         {issued.emailed && <> · {t("parent.mailSent")}</>}
-        {issued.emailError && <> · {t("parent.mailFailed")}</>}</p>}
+        {issued.emailError && <> · {t("parent.mailFailed")} <small className="muted">({issued.emailErrorReason})</small></>}</p>}
       {err && <p className="err">{err}</p>}
     </form>
   );

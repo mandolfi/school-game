@@ -1,4 +1,4 @@
-import { buildMail, EMAIL_RE, emailConfigured, sendMail } from "@/lib/email";
+import { buildMail, EMAIL_RE, emailConfigured, MailError, sendMail } from "@/lib/email";
 import {
   auditEmailSent, createPairing, emailBudgetLeft, FamilyError, PAIRING_TTL_MINUTES,
 } from "@/lib/family";
@@ -34,8 +34,11 @@ export async function POST(request: Request) {
           { min: PAIRING_TTL_MINUTES, hours: 0 }));
         await auditEmailSent(ctx.db, ctx.user.userId, "child_link");
         emailed = true;
-      } catch {
-        return ok({ code, expiresAt, emailed: false, emailError: true }, 201);
+      } catch (err) {
+        // Real reason for the signed-in parent (no secrets, no address); logged without the address.
+        const reason = err instanceof MailError ? err.reason : "Unexpected error while sending.";
+        console.error("email send failed:", reason);
+        return ok({ code, expiresAt, emailed: false, emailError: true, emailErrorReason: reason }, 201);
       }
     }
     return ok({ code, expiresAt, emailed }, 201);

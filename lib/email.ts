@@ -13,17 +13,48 @@ export type Mailer = (mail: Mail) => Promise<void>;
 
 export const EMAIL_RE = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,255}\.[^\s@<>"',;]{2,}$/;
 
+/** Env values pasted into dashboards often carry quotes or spaces: strip them. */
+export function cleanEnv(v: string | undefined): string {
+  return (v ?? "").trim().replace(/^(["'])(.*)\1$/, "$2").trim();
+}
+
+/** `a@b.co` or `Display Name <a@b.co>`: the two formats Resend accepts for `from`. */
+export const FROM_RE = /^(?:[^<>@\r\n]{1,80}\s<[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}>|[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,})$/;
+
 export function emailConfigured(): boolean {
-  return Boolean(process.env.RESEND_API_KEY?.trim() && process.env.EMAIL_FROM?.trim());
+  return Boolean(cleanEnv(process.env.RESEND_API_KEY) && cleanEnv(process.env.EMAIL_FROM));
+}
+
+/** Why a send failed: safe to show to the signed-in parent (never contains the API key). */
+export class MailError extends Error {
+  status: number;
+  reason: string;
+  constructor(status: number, reason: string) {
+    super(reason);
+    this.status = status;
+    this.reason = reason;
+  }
 }
 
 async function resendMailer(mail: Mail): Promise<void> {
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { authorization: `Bearer ${process.env.RESEND_API_KEY!.trim()}`, "content-type": "application/json" },
-    body: JSON.stringify({ from: process.env.EMAIL_FROM!.trim(), to: [mail.to], subject: mail.subject, text: mail.text, html: mail.html }),
-  });
-  if (!res.ok) throw new Error(`mail_failed_${res.status}`);
+  const from = cleanEnv(process.env.EMAIL_FROM);
+  if (!FROM_RE.test(from)) {
+    throw new MailError(0, "EMAIL_FROM has an invalid format. Use `noreply@your-domain.com` or `School Game <noreply@your-domain.com>`.");
+  }
+  let res: Response;
+  try {
+    res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${cleanEnv(process.env.RESEND_API_KEY)}`, "content-type": "application/json" },
+      body: JSON.stringify({ from, to: [mail.to], subject: mail.subject, text: mail.text, html: mail.html }),
+    });
+  } catch {
+    throw new MailError(0, "Could not reach Resend (network error).");
+  }
+  if (res.ok) return;
+  const body = (await res.json().catch(() => null)) as { name?: string; message?: string } | null;
+  const detail = `${body?.name ? body.name + ": " : ""}${body?.message ?? "no details"}`.replace(/re_[A-Za-z0-9_]+/g, "re_…").slice(0, 300);
+  throw new MailError(res.status, `Resend ${res.status} — ${detail}`);
 }
 
 let mailer: Mailer = resendMailer;
