@@ -58,9 +58,10 @@ export default function LoginForm() {
   }
 
   return (
-    <form className="card" onSubmit={submit} style={{ display: "grid", gap: ".8rem" }}>
+    <form className="card stack" onSubmit={submit}>
       <h2>{mode === "sign-in" ? "Accedi" : "Crea l'account genitore"}</h2>
-      <button type="button" className="ghost" onClick={google}>Continua con Google</button>
+      <button type="button" className="ghost" onClick={google}>🔑 Continua con Google</button>
+      <div className="divider">oppure con la tua email</div>
       {mode === "sign-up" && (
         <label>Il tuo nome<input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
       )}
@@ -69,13 +70,13 @@ export default function LoginForm() {
         <input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)}
           autoComplete={mode === "sign-in" ? "current-password" : "new-password"} />
       </label>
-      {error && <p className="err" role="alert">{error}</p>}
-      {info && <p className="good">{info}</p>}
-      <button disabled={busy}>{busy ? "Attendi…" : mode === "sign-in" ? "Accedi" : "Crea account"}</button>
+      {error && <p className="notice bad" role="alert">{error}</p>}
+      {info && <p className="notice">{info}</p>}
+      <button className="sun" disabled={busy}>{busy ? "Attendi…" : mode === "sign-in" ? "Accedi" : "Crea account"}</button>
       <button type="button" className="ghost" onClick={() => setMode(mode === "sign-in" ? "sign-up" : "sign-in")}>
         {mode === "sign-in" ? "Nuovo? Crea un account" : "Hai già un account? Accedi"}
       </button>
-      <p className="muted">I bambini non hanno un account: li aggiungi tu dopo l'accesso.</p>
+      <p className="muted center">🧒 I bambini non hanno un account: li aggiungi tu dopo l'accesso.</p>
     </form>
   );
 }
