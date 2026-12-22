@@ -18,7 +18,7 @@ export function sessionSecret(): string | null {
 
 const STATUS: Record<string, number> = {
   invalid_input: 400, already_in_family: 409, not_a_member: 403, not_found: 404,
-  limit_reached: 409, invite_invalid: 400, pin_wrong: 401, pin_locked: 429, device_invalid: 401,
+  limit_reached: 409, invite_invalid: 400, pin_wrong: 401, pin_locked: 429, device_invalid: 401, unsupported_exercise: 400,
   unauthorized: 401, not_configured: 503, payload_too_large: 413, internal_error: 500,
 };
 

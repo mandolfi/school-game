@@ -15,7 +15,8 @@ export const INVITE_TTL_HOURS = 48;
 /** Stable, non-sensitive error codes. Route handlers map them to HTTP. */
 export type FamilyErrorCode =
   | "invalid_input" | "already_in_family" | "not_a_member" | "not_found"
-  | "limit_reached" | "invite_invalid" | "pin_wrong" | "pin_locked" | "device_invalid";
+  | "limit_reached" | "invite_invalid" | "pin_wrong" | "pin_locked" | "device_invalid"
+  | "unsupported_exercise";
 
 export class FamilyError extends Error {
   code: FamilyErrorCode;

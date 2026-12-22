@@ -64,6 +64,42 @@ export const SCHEMA: string[] = [
     details       jsonb NOT NULL DEFAULT '{}'::jsonb,
     created_at    timestamptz NOT NULL DEFAULT now()
   )`,
+  `CREATE TABLE IF NOT EXISTS mt_attempts (
+    id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    child_id      uuid NOT NULL REFERENCES mt_children(id) ON DELETE CASCADE,
+    family_id     uuid NOT NULL REFERENCES mt_families(id) ON DELETE CASCADE,
+    day           date NOT NULL,
+    exercise_type text NOT NULL,
+    level         int  NOT NULL,
+    seed          bigint NOT NULL,
+    attempt_no    int  NOT NULL,
+    correct       boolean NOT NULL,
+    error_tag     text,
+    duration_ms   int  NOT NULL,
+    created_at    timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (child_id, exercise_type, level, seed, attempt_no)
+  )`,
+  `CREATE INDEX IF NOT EXISTS mt_attempts_child_day ON mt_attempts (child_id, day)`,
+  `CREATE TABLE IF NOT EXISTS mt_xp_ledger (
+    id              bigserial PRIMARY KEY,
+    child_id        uuid NOT NULL REFERENCES mt_children(id) ON DELETE CASCADE,
+    family_id       uuid NOT NULL REFERENCES mt_families(id) ON DELETE CASCADE,
+    day             date NOT NULL,
+    delta_cxp       int  NOT NULL,
+    source          text NOT NULL CHECK (source IN ('exercise','lesson','lab','bonus','parent_adjust','redeem','expire')),
+    ref_id          uuid,
+    note            text,
+    created_by      text,
+    idempotency_key text NOT NULL UNIQUE,
+    created_at      timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS mt_xp_ledger_child_day ON mt_xp_ledger (child_id, day)`,
+  `CREATE TABLE IF NOT EXISTS mt_rules (
+    family_id  uuid PRIMARY KEY REFERENCES mt_families(id) ON DELETE CASCADE,
+    params     jsonb NOT NULL,
+    updated_by text,
+    updated_at timestamptz NOT NULL DEFAULT now()
+  )`,
 ];
 
 const readyFor = new WeakMap<Db, Promise<void>>();
