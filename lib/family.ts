@@ -1,4 +1,5 @@
 import type { Db } from "./db.ts";
+import { normalizeLang, type Lang } from "./i18n/lang.ts";
 import {
   hashPin, newDeviceToken, newInviteCode, normalizeInviteCode, PIN_RE, sha256, verifyPin,
 } from "./security.ts";
@@ -92,7 +93,7 @@ export async function addChild(db: Db, userId: string, input: NewChild): Promise
   if (!(AVATARS as readonly string[]).includes(input.avatar)) throw new FamilyError("invalid_input");
   if (!Number.isInteger(input.grade) || input.grade < 1 || input.grade > 13) throw new FamilyError("invalid_input");
   if (!PIN_RE.test(input.pin)) throw new FamilyError("invalid_input");
-  const lang = ["de", "it", "en"].includes(input.lang ?? "de") ? input.lang ?? "de" : "de";
+  const lang = normalizeLang(input.lang);
   const count = Number((await db.query<{ n: string }>(
     "SELECT count(*) AS n FROM mt_children WHERE family_id = $1 AND archived_at IS NULL", [familyId]))[0].n);
   if (count >= MAX_CHILDREN) throw new FamilyError("limit_reached");
@@ -103,6 +104,13 @@ export async function addChild(db: Db, userId: string, input: NewChild): Promise
     [familyId, nickname, input.avatar, input.grade, lang, pinHash]))[0];
   await audit(db, familyId, userId, "child.add", { childId: child.id });
   return child;
+}
+
+/** Lingua dell'interfaccia del profilo bambino (de | it). */
+export async function setChildLang(db: Db, childId: string, familyId: string, lang: Lang): Promise<void> {
+  await db.query(
+    "UPDATE mt_children SET lang = $3 WHERE id = $1 AND family_id = $2 AND archived_at IS NULL",
+    [childId, familyId, normalizeLang(lang)]);
 }
 
 export async function listChildren(db: Db, userId: string): Promise<ChildRow[]> {

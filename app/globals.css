@@ -178,3 +178,9 @@ input[type=checkbox] { width: 24px; flex: none; }
 .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); }
 .bubble { font-size: 1.2rem; overflow-wrap: anywhere; }
 .player { grid-template-columns: auto minmax(0, 1fr) auto; }
+
+.topbar-right { display: flex; align-items: center; gap: .5rem; }
+.langswitch { display: inline-flex; border: 2px solid var(--brand-l); border-radius: 99px; overflow: hidden; background: #fff; }
+.langswitch button { background: transparent; color: var(--brand-d); border: 0; border-radius: 0; box-shadow: none; padding: .3rem .7rem; font-weight: 800; font-size: .85rem; min-height: 0; min-width: 2.6rem; }
+.langswitch button.on { background: var(--brand); color: #fff; }
+.player-actions { display: flex; flex-direction: column; align-items: flex-end; gap: .4rem; margin-left: auto; }
