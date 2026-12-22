@@ -39,3 +39,5 @@ npm run dev                  # http://localhost:3200
 npm test                     # test su PGlite in memoria, nessun DB esterno
 npm run typecheck
 ```
+
+Per provare l'app online: [docs/SETUP.md](docs/SETUP.md).
