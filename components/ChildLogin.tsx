@@ -47,7 +47,7 @@ export default function ChildLogin() {
         <Mascot mood="think" size={130} />
         <h1>{t("kid.blocked.title")}</h1>
         <p className="muted">{t("kid.blocked.text")}</p>
-        <Link className="btn ghost" href="/genitore">👪 {t("kid.blocked.parents")}</Link>
+        <Link className="btn sun" href="/abbina">🔑 {t("kid.blocked.pair")}</Link>
       </div>
     );
   }

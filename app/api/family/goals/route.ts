@@ -1,10 +1,10 @@
 import { createGoal } from "@/lib/goals";
-import { fail, failFrom, ok, parentContext, readJson, str } from "@/lib/http";
+import { fail, failFrom, ok, sensitiveContext, readJson, str } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const ctx = await parentContext();
+  const ctx = await sensitiveContext();
   if ("error" in ctx) return ctx.error;
   const body = await readJson(request);
   if (!body) return fail("invalid_input");

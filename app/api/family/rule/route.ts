@@ -1,5 +1,5 @@
 import { familyIdOf, FamilyError } from "@/lib/family";
-import { failFrom, fail, ok, parentContext, readJson } from "@/lib/http";
+import { failFrom, fail, ok, parentContext, sensitiveContext, readJson } from "@/lib/http";
 import { getRule, setRule } from "@/lib/study";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
-  const ctx = await parentContext();
+  const ctx = await sensitiveContext();
   if ("error" in ctx) return ctx.error;
   const body = await readJson(request);
   if (!body) return fail("invalid_input");

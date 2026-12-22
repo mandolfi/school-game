@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hashPin, signChildSession, verifyChildSession, verifyPin } from "../lib/security.ts";
+import { hashPin, signChildSession, signElevation, verifyChildSession, verifyElevation, verifyPin } from "../lib/security.ts";
 
 const secret = "x".repeat(40);
 const claims = { childId: "c", familyId: "f", deviceId: "d", exp: 2_000_000_000 };
@@ -23,4 +23,14 @@ test("child session: roundtrip, tamper, wrong secret, expiry", () => {
   assert.equal(verifyChildSession(`${forged}.${s}`, secret, 1000), null);
   assert.equal(verifyChildSession(`${p}.`, secret, 1000), null);
   assert.equal(verifyChildSession(t, secret, 2_000_000_001), null);
+});
+
+test("parent elevation token: roundtrip, tamper, expiry, not interchangeable with child sessions", () => {
+  const t = signElevation({ userId: "u1", exp: 2_000_000_000 }, secret);
+  assert.deepEqual(verifyElevation(t, secret, 1000), { userId: "u1", exp: 2_000_000_000 });
+  assert.equal(verifyElevation(t, secret, 2_000_000_001), null);
+  assert.equal(verifyElevation(t, "y".repeat(40), 1000), null);
+  assert.equal(verifyElevation(t.slice(0, -2) + "xx", secret, 1000), null);
+  assert.equal(verifyElevation(signChildSession(claims, secret), secret, 1000), null);
+  assert.equal(verifyChildSession(t, secret, 1000), null);
 });

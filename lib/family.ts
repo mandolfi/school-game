@@ -1,7 +1,7 @@
 import type { Db } from "./db.ts";
 import { normalizeLang, type Lang } from "./i18n/lang.ts";
 import {
-  hashPin, newDeviceToken, newInviteCode, normalizeInviteCode, PIN_RE, sha256, verifyPin,
+  hashPin, newDeviceToken, newInviteCode, normalizeInviteCode, PARENT_PIN_RE, PIN_RE, sha256, verifyPin,
 } from "./security.ts";
 
 /** Avatars come from a fixed catalogue; no uploads (PRD §9.3). */
@@ -12,12 +12,18 @@ export const MAX_CHILDREN = 6;
 export const PIN_MAX_FAILS = 5;
 export const PIN_LOCK_MINUTES = 5;
 export const INVITE_TTL_HOURS = 48;
+/** Device pairing codes live only a few minutes and work once. */
+export const PAIRING_TTL_MINUTES = 10;
+export const PAIR_FAIL_LIMIT = 10;
+export const PAIR_FAIL_WINDOW_MINUTES = 15;
+export const EMAIL_PER_HOUR_LIMIT = 5;
 
 /** Stable, non-sensitive error codes. Route handlers map them to HTTP. */
 export type FamilyErrorCode =
   | "invalid_input" | "already_in_family" | "not_a_member" | "not_found"
   | "limit_reached" | "invite_invalid" | "pin_wrong" | "pin_locked" | "device_invalid"
-  | "unsupported_exercise";
+  | "unsupported_exercise" | "pin_required" | "pin_not_set" | "pin_already_set" | "rate_limited"
+  | "child_device" | "consent_required";
 
 export class FamilyError extends Error {
   code: FamilyErrorCode;
@@ -152,17 +158,133 @@ export async function acceptInvite(db: Db, user: ParentSession, code: string): P
     "SELECT id, name, timezone, reset_hour FROM mt_families WHERE id = $1", [familyId]))[0];
 }
 
-/** A parent authorises the current browser for child logins. Token is returned once. */
-export async function authorizeDevice(
+/**
+ * A parent creates a one-time pairing code on THEIR OWN device. The child types it on the child's
+ * device, which then receives only a device token (child sessions, never a parent session).
+ */
+export async function createPairing(
   db: Db, userId: string, label: string | null,
-): Promise<{ deviceId: string; token: string }> {
+): Promise<{ code: string; expiresAt: Date }> {
   const familyId = await requireFamilyId(db, userId);
+  const code = newInviteCode();
+  const expiresAt = new Date(Date.now() + PAIRING_TTL_MINUTES * 60_000);
+  await db.query(
+    `INSERT INTO mt_device_pairings (family_id, code_hash, label, created_by, expires_at)
+     VALUES ($1, $2, $3, $4, $5)`,
+    [familyId, sha256(normalizeInviteCode(code)), label?.slice(0, 40) ?? null, userId, expiresAt]);
+  await audit(db, familyId, userId, "device.pairing_create");
+  return { code, expiresAt };
+}
+
+/**
+ * The child's device redeems a pairing code. Single use (the UPDATE only matches an unused,
+ * unexpired code). Wrong codes are counted per client (hashed) and throttled.
+ */
+export async function redeemPairing(
+  db: Db, code: string, clientHash: string,
+): Promise<{ deviceId: string; token: string }> {
+  const fails = Number((await db.query<{ n: string }>(
+    `SELECT count(*) AS n FROM mt_pair_failures
+     WHERE client_hash = $1 AND at > now() - make_interval(mins => $2)`,
+    [clientHash, PAIR_FAIL_WINDOW_MINUTES]))[0].n);
+  if (fails >= PAIR_FAIL_LIMIT) throw new FamilyError("rate_limited");
+  const norm = normalizeInviteCode(code);
+  const used = norm.length === 8
+    ? await db.query<{ id: string; family_id: string; label: string | null; created_by: string }>(
+      `UPDATE mt_device_pairings SET used_at = now()
+       WHERE code_hash = $1 AND used_at IS NULL AND expires_at > now()
+       RETURNING id, family_id, label, created_by`,
+      [sha256(norm)])
+    : [];
+  const pairing = used[0];
+  if (!pairing) {
+    await db.query("INSERT INTO mt_pair_failures (client_hash) VALUES ($1)", [clientHash]);
+    await db.query("DELETE FROM mt_pair_failures WHERE at < now() - interval '1 day'");
+    throw new FamilyError("invite_invalid");
+  }
   const token = newDeviceToken();
-  const row = (await db.query<{ id: string }>(
+  const dev = (await db.query<{ id: string }>(
     "INSERT INTO mt_devices (family_id, token_hash, label, created_by) VALUES ($1, $2, $3, $4) RETURNING id",
-    [familyId, sha256(token), label?.slice(0, 40) ?? null, userId]))[0];
-  await audit(db, familyId, userId, "device.authorize", { deviceId: row.id });
-  return { deviceId: row.id, token };
+    [pairing.family_id, sha256(token), pairing.label, pairing.created_by]))[0];
+  await db.query("UPDATE mt_device_pairings SET device_id = $2 WHERE id = $1", [pairing.id, dev.id]);
+  await audit(db, pairing.family_id, pairing.created_by, "device.pair", { deviceId: dev.id });
+  return { deviceId: dev.id, token };
+}
+
+export interface DeviceRow { id: string; label: string | null; created_at: string; last_seen_at: string | null }
+
+export async function listDevices(db: Db, userId: string): Promise<DeviceRow[]> {
+  const familyId = await requireFamilyId(db, userId);
+  return db.query<DeviceRow>(
+    `SELECT id, label, created_at, last_seen_at FROM mt_devices
+     WHERE family_id = $1 AND revoked_at IS NULL ORDER BY created_at`, [familyId]);
+}
+
+export async function revokeDevice(db: Db, userId: string, deviceId: string): Promise<void> {
+  const familyId = await requireFamilyId(db, userId);
+  const rows = await db.query(
+    "UPDATE mt_devices SET revoked_at = now() WHERE id = $1 AND family_id = $2 AND revoked_at IS NULL RETURNING id",
+    [deviceId, familyId]);
+  if (!rows[0]) throw new FamilyError("not_found");
+  await audit(db, familyId, userId, "device.revoke", { deviceId });
+}
+
+/** E-mails sent by this family in the last hour (the address itself is never stored). */
+export async function emailBudgetLeft(db: Db, userId: string): Promise<number> {
+  const familyId = await requireFamilyId(db, userId);
+  const n = Number((await db.query<{ n: string }>(
+    `SELECT count(*) AS n FROM mt_audit_log
+     WHERE family_id = $1 AND action IN ('email.child_link','email.parent_invite') AND created_at > now() - interval '1 hour'`,
+    [familyId]))[0].n);
+  return Math.max(0, EMAIL_PER_HOUR_LIMIT - n);
+}
+
+/** Records that a link was e-mailed, with the parent's consent. Only the kind, never the address. */
+export async function auditEmailSent(db: Db, userId: string, kind: "child_link" | "parent_invite") {
+  await audit(db, await requireFamilyId(db, userId), userId, `email.${kind}`, { consent: true });
+}
+
+/** Separate parent PIN: protects rules, goals, rewards, children, devices and invites. */
+export async function hasParentPin(db: Db, userId: string): Promise<boolean> {
+  const rows = await db.query<{ pin_hash: string | null }>(
+    "SELECT pin_hash FROM mt_family_members WHERE user_id = $1", [userId]);
+  return Boolean(rows[0]?.pin_hash);
+}
+
+/** First PIN: no current PIN needed. Changing it requires the current one. */
+export async function setParentPin(db: Db, userId: string, pin: string, currentPin?: string): Promise<void> {
+  const familyId = await requireFamilyId(db, userId);
+  if (!PARENT_PIN_RE.test(pin)) throw new FamilyError("invalid_input");
+  if (await hasParentPin(db, userId)) {
+    await verifyParentPin(db, userId, currentPin ?? "");
+  }
+  await db.query(
+    "UPDATE mt_family_members SET pin_hash = $2, pin_failed = 0, pin_locked_until = NULL WHERE user_id = $1",
+    [userId, await hashPin(pin)]);
+  await audit(db, familyId, userId, "parent_pin.set");
+}
+
+/** Checks the parent PIN with the same lockout as child PINs. Throws pin_not_set / pin_wrong / pin_locked. */
+export async function verifyParentPin(db: Db, userId: string, pin: string): Promise<void> {
+  const rows = await db.query<{ family_id: string; pin_hash: string | null; locked: boolean }>(
+    `SELECT family_id, pin_hash, (pin_locked_until IS NOT NULL AND pin_locked_until > now()) AS locked
+     FROM mt_family_members WHERE user_id = $1`, [userId]);
+  const m = rows[0];
+  if (!m) throw new FamilyError("not_a_member");
+  if (!m.pin_hash) throw new FamilyError("pin_not_set");
+  if (m.locked) throw new FamilyError("pin_locked");
+  if (!PARENT_PIN_RE.test(pin) || !(await verifyPin(pin, m.pin_hash))) {
+    await db.query(
+      `UPDATE mt_family_members SET
+         pin_failed = CASE WHEN pin_failed + 1 >= $2 THEN 0 ELSE pin_failed + 1 END,
+         pin_locked_until = CASE WHEN pin_failed + 1 >= $2
+           THEN now() + make_interval(mins => $3) ELSE pin_locked_until END
+       WHERE user_id = $1`,
+      [userId, PIN_MAX_FAILS, PIN_LOCK_MINUTES]);
+    await audit(db, m.family_id, userId, "parent_pin.fail");
+    throw new FamilyError("pin_wrong");
+  }
+  await db.query("UPDATE mt_family_members SET pin_failed = 0, pin_locked_until = NULL WHERE user_id = $1", [userId]);
 }
 
 export interface Device { id: string; familyId: string }

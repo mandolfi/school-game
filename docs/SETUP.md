@@ -37,6 +37,8 @@ Non riutilizzarli altrove e non metterli mai nel repository.
    | `NEON_AUTH_COOKIE_SECRET` | primo segreto |
    | `SESSION_SECRET` | secondo segreto |
 
+   (Facoltative, per le email: vedi 4b.)
+
 4. **Deploy**. Alla fine ottieni un indirizzo tipo `https://school-game-xxxx.vercel.app`.
 5. Torna su Neon → Auth → **Trusted origins / Domains** e aggiungi quell'indirizzo (altrimenti login e registrazione danno errore). Se usi Google, aggiungilo anche tra gli URL di redirect consentiti.
 
@@ -49,13 +51,27 @@ Alternativa locale (solo se hai Node 20+): `npm install`, copia `.env.example` i
 1. Apri l'indirizzo Vercel → **Sono un genitore** → **Crea un account**, email e password (min. 8 caratteri). Se arriva un'email di verifica, apri il link e poi **Accedi**.
 2. Su `/genitore`: **Crea la tua famiglia** (nome a piacere).
 3. **Aggiungi un bambino**: soprannome, avatar, classe (5), PIN a 4 cifre, spunta il consenso → *Aggiungi*.
-4. **Autorizza questo dispositivo** (riquadro «Dispositivo dei bambini»): serve una volta per ogni browser/tablet che userà il bambino.
-5. (Facoltativo) **Nuovo obiettivo**: es. «20 XP» → «Un gelato». Controlla la **Regola giornaliera** (default: 15 XP → 45 min di gioco).
-6. Apri `/bambino` (stesso browser): scegli il profilo, digita il PIN.
-7. Su `/bambino/studia` rispondi a qualche esercizio. Attenzione: risposte sotto 1,5 secondi non danno XP (anti-abuso), e ogni esercizio dà circa 0,4–1 XP, quindi per i 15 XP servono 15–30 esercizi corretti.
-8. Torna su `/genitore` (aggiorna la pagina): vedi XP di oggi, minuti di gioco sbloccati, tempo di studio, % corrette, argomenti deboli e avanzamento degli obiettivi. Quando un obiettivo è raggiunto compare **Segna come consegnato**.
+4. **Imposta il PIN genitore** (si apre da solo alla prima azione sensibile): 4-8 cifre, diverso dal PIN dei bambini.
+5. **Collega il dispositivo del bambino** (riquadro «Dispositivo dei bambini»): sul **tuo telefono** premi *Genera il codice* (oppure inserisci l'email del bambino e spunta il consenso: riceve un link). Sul dispositivo del bambino apri `/abbina`, scrivi il codice (valido 10 minuti, una volta sola). **Non accedere mai con il tuo account sul telefono del bambino.**
+6. (Facoltativo) **Nuovo obiettivo**: es. «20 XP» → «Un gelato». Controlla la **Regola giornaliera** (default: 15 XP → 45 min di gioco).
+7. Apri `/bambino` (stesso browser): scegli il profilo, digita il PIN.
+8. Su `/bambino/studia` rispondi a qualche esercizio. Attenzione: risposte sotto 1,5 secondi non danno XP (anti-abuso), e ogni esercizio dà circa 0,4–1 XP, quindi per i 15 XP servono 15–30 esercizi corretti.
+9. Torna su `/genitore` (aggiorna la pagina): vedi XP di oggi, minuti di gioco sbloccati, tempo di studio, % corrette, argomenti deboli e avanzamento degli obiettivi. Quando un obiettivo è raggiunto compare **Segna come consegnato**.
 
-Per provare come «bambino sul tablet» usa un secondo browser/profilo: ripeti il passo 4 da lì, dopo aver fatto login come genitore.
+Per provare come «bambino sul tablet» usa un secondo browser/profilo (o una finestra anonima): apri `/abbina` e inserisci un codice generato dal browser genitore. Il browser del bambino non vede mai l'area genitori.
+
+## 4b. Email opzionale (link per bambino e per l'altro genitore)
+
+Senza queste variabili tutto funziona con i codici a schermo. Per mandare i link via email serve un servizio di invio:
+
+1. Crea un account su <https://resend.com> (gratis) → **Domains** → aggiungi e verifica un tuo dominio (record DNS) → **API Keys** → *Create API Key* con permesso **Sending access**.
+2. Su Vercel → Settings → Environment Variables (Production e Preview) aggiungi:
+   - `RESEND_API_KEY` = la chiave (`re_…`)
+   - `EMAIL_FROM` = `School Game <noreply@tuo-dominio>`
+   - (facoltativa) `APP_URL` = l'indirizzo pubblico dell'app
+3. **Redeploy**.
+
+Privacy: l'indirizzo del bambino serve solo a spedire quel messaggio. Non viene salvato né scritto nei log; il registro conserva solo «email inviata» (senza indirizzo) per il limite di 5 invii all'ora per famiglia. L'email contiene solo il link monouso. Serve la spunta di consenso del genitore.
 
 ## 5. Se qualcosa non va
 
@@ -63,7 +79,9 @@ Per provare come «bambino sul tablet» usa un secondo browser/profilo: ripeti i
 |---|---|
 | «Servizio non ancora configurato» | manca una delle 4 variabili: aggiungila su Vercel e fai **Redeploy** |
 | Login/registrazione danno errore | l'indirizzo Vercel non è tra i *Trusted origins* di Neon Auth |
-| `/bambino` dice «Dispositivo non autorizzato» | premi «Autorizza questo dispositivo» su `/genitore`, nello stesso browser |
+| `/bambino` dice «Dispositivo non autorizzato» | genera un codice su `/genitore` (dal tuo telefono) e inseriscilo su `/abbina` |
+| `/genitore` dice «dispositivo dei bambini» | normale: quel browser è collegato come dispositivo bambino e l'area genitori è bloccata. Usa un altro browser/telefono |
+| «Inserisci prima il PIN genitore» | conferma il PIN: vale 10 minuti |
 | «Troppi tentativi» sul PIN | blocco di 5 minuti dopo 5 PIN sbagliati |
 | Nessun XP dopo una risposta giusta | risposta troppo veloce, esercizio già fatto, o tetto giornaliero (60 XP) raggiunto |
 
