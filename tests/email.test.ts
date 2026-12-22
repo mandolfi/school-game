@@ -19,3 +19,14 @@ test("mail carries only the one-time link, in the chosen language, with no perso
   assert.match(d.html, /invito=A&amp;B/);
   assert.match(d.text, /48 Stunden/);
 });
+
+import { cleanEnv, FROM_RE } from "../lib/email.ts";
+
+test("EMAIL_FROM: accepts both Resend formats, tolerates pasted quotes, rejects the rest", () => {
+  assert.equal(cleanEnv('  "School Game <noreply@x.com>" '), "School Game <noreply@x.com>");
+  assert.ok(FROM_RE.test("noreply@x.com"));
+  assert.ok(FROM_RE.test("School Game <noreply@x.com>"));
+  assert.ok(!FROM_RE.test("School Game noreply@x.com"));
+  assert.ok(!FROM_RE.test("School Game <noreply@x>"));
+  assert.ok(!FROM_RE.test("noreply"));
+});
