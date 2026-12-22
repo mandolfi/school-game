@@ -6,7 +6,7 @@ App gamificata per aiutare i bambini a studiare, dalle elementari al Gymnasium (
 
 ## Visione
 
-- **Account famiglia**: due genitori e uno o più bambini. I bambini sono profili con PIN, senza email né dati personali.
+- **Account famiglia**: due genitori e uno o più bambini. I bambini sono profili con PIN, senza account: il loro dispositivo si collega con un codice monouso generato dal genitore sul proprio telefono e non riceve mai una sessione genitore. Rules, obiettivi e premi richiedono un PIN genitore separato.
 - **XP come valuta**: circa 1 XP = 1 minuto di studio attivo. Esempio: 15 minuti di studio sbloccano 45 minuti di gioco, poi 1 minuto di studio vale 1 minuto di gioco. Il credito scade ogni sera.
 - **Dashboard genitori**: XP, tempo di studio, materie, argomenti deboli, premi da consegnare. Qui si impostano regole e obiettivi.
 - **Dashboard bambini**: XP di oggi, obiettivi fissati dai genitori, livello e badge. Nessuna penalità, nessuna classifica.

@@ -1,13 +1,42 @@
-import { createInvite } from "@/lib/family";
-import { failFrom, ok, parentContext } from "@/lib/http";
+import { buildMail, EMAIL_RE, emailConfigured, sendMail } from "@/lib/email";
+import { auditEmailSent, createInvite, emailBudgetLeft, FamilyError, INVITE_TTL_HOURS } from "@/lib/family";
+import { fail, failFrom, ok, readJson, sensitiveContext, str } from "@/lib/http";
+import { normalizeLang } from "@/lib/i18n/lang";
+import { appOrigin } from "@/lib/links";
 
 export const dynamic = "force-dynamic";
 
-export async function POST() {
-  const ctx = await parentContext();
+/**
+ * Invite the other parent. With `{ email, consent: true }` the one-time link is e-mailed
+ * (`/genitore#invito=CODE`); the address is used once and never stored. The invitee then signs in
+ * with their OWN account and joins with the code: they are a parent, with their own PIN.
+ */
+export async function POST(request: Request) {
+  const ctx = await sensitiveContext();
   if ("error" in ctx) return ctx.error;
+  const body = (await readJson(request)) ?? {};
+  const email = str(body.email).trim();
   try {
-    return ok(await createInvite(ctx.db, ctx.user.userId), 201);
+    if (email) {
+      if (body.consent !== true) throw new FamilyError("consent_required");
+      if (!EMAIL_RE.test(email)) throw new FamilyError("invalid_input");
+      if (!emailConfigured()) return fail("not_configured");
+      if ((await emailBudgetLeft(ctx.db, ctx.user.userId)) <= 0) throw new FamilyError("rate_limited");
+    }
+    const { code, expiresAt } = await createInvite(ctx.db, ctx.user.userId);
+    let emailed = false;
+    if (email) {
+      const link = `${appOrigin(request)}/genitore#invito=${encodeURIComponent(code)}`;
+      try {
+        await sendMail(buildMail("parent", normalizeLang(str(body.lang)), email, link,
+          { min: 0, hours: INVITE_TTL_HOURS }));
+        await auditEmailSent(ctx.db, ctx.user.userId, "parent_invite");
+        emailed = true;
+      } catch {
+        return ok({ code, expiresAt, emailed: false, emailError: true }, 201);
+      }
+    }
+    return ok({ code, expiresAt, emailed }, 201);
   } catch (err) {
     return failFrom(err);
   }

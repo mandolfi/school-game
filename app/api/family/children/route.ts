@@ -1,5 +1,5 @@
 import { addChild, listChildren } from "@/lib/family";
-import { failFrom, fail, ok, parentContext, readJson, str } from "@/lib/http";
+import { failFrom, fail, ok, parentContext, sensitiveContext, readJson, str } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +14,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const ctx = await parentContext();
+  const ctx = await sensitiveContext();
   if ("error" in ctx) return ctx.error;
   const body = await readJson(request);
   if (!body) return fail("invalid_input");

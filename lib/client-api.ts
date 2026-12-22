@@ -27,7 +27,7 @@ export async function api<T = Record<string, unknown>>(
 
 const KNOWN = new Set([
   "invalid_input", "already_in_family", "not_a_member", "not_found", "limit_reached", "invite_invalid", "pin_wrong",
-  "pin_locked", "device_invalid", "unauthorized", "not_configured", "unsupported_exercise", "network",
+  "pin_locked", "device_invalid", "pin_required", "pin_not_set", "rate_limited", "child_device", "consent_required", "unauthorized", "not_configured", "unsupported_exercise", "network",
 ]);
 /** Testo localizzato per un codice d'errore dell'API. */
 export function errorText(code: string | null, t: TFn): string {

@@ -2,12 +2,15 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { authConfigured, getSessionUser } from "@/lib/auth/server";
 import { db, dbConfigured, type Db } from "@/lib/db";
-import { FamilyError, resolveDevice, type Device, type ParentSession } from "@/lib/family";
+import { FamilyError, hasParentPin, resolveDevice, type Device, type ParentSession } from "@/lib/family";
 import { ensureSchema } from "@/lib/schema";
-import { verifyChildSession, type ChildSessionClaims } from "@/lib/security";
+import { verifyChildSession, verifyElevation, type ChildSessionClaims } from "@/lib/security";
 
 export const DEVICE_COOKIE = "sg_device";
 export const CHILD_COOKIE = "sg_child";
+/** Proof of a recent parent-PIN entry (see lib/security.ts). */
+export const ELEVATION_COOKIE = "sg_elev";
+export const ELEVATION_SECONDS = 10 * 60;
 export const CHILD_SESSION_SECONDS = 12 * 3600;
 const MAX_BODY_BYTES = 16 * 1024;
 
@@ -19,6 +22,7 @@ export function sessionSecret(): string | null {
 const STATUS: Record<string, number> = {
   invalid_input: 400, already_in_family: 409, not_a_member: 403, not_found: 404,
   limit_reached: 409, invite_invalid: 400, pin_wrong: 401, pin_locked: 429, device_invalid: 401, unsupported_exercise: 400,
+  pin_required: 403, pin_not_set: 403, pin_already_set: 409, rate_limited: 429, child_device: 403, consent_required: 400,
   unauthorized: 401, not_configured: 503, payload_too_large: 413, internal_error: 500,
 };
 
@@ -58,16 +62,41 @@ export async function readyDb(): Promise<Db | null> {
   return db;
 }
 
-/** Signed-in parent (Neon Auth) plus the database; or an error response. */
+/**
+ * Signed-in parent (Neon Auth) plus the database; or an error response.
+ *
+ * A browser that has been paired as a CHILD device (cookie `sg_device`) never gets parent access,
+ * even if someone once signed in there: the parent area answers `child_device` and the client
+ * signs the parent session out.
+ */
 export async function parentContext(): Promise<
   { db: Db; user: ParentSession } | { error: NextResponse }
 > {
   if (!authConfigured || !dbConfigured) return { error: fail("not_configured") };
+  if ((await cookies()).get(DEVICE_COOKIE)?.value) return { error: fail("child_device") };
   const user = await getSessionUser();
   if (!user) return { error: fail("unauthorized") };
   const ready = await readyDb();
   if (!ready) return { error: fail("not_configured") };
   return { db: ready, user: { userId: user.id, name: user.name } };
+}
+
+/**
+ * Parent context for SENSITIVE actions (rules, goals, rewards, children, devices, invites):
+ * additionally needs the separate parent PIN entered in the last ELEVATION_SECONDS.
+ */
+export async function sensitiveContext(): Promise<
+  { db: Db; user: ParentSession } | { error: NextResponse }
+> {
+  const ctx = await parentContext();
+  if ("error" in ctx) return ctx;
+  const secret = sessionSecret();
+  if (!secret) return { error: fail("not_configured") };
+  if (!(await hasParentPin(ctx.db, ctx.user.userId))) return { error: fail("pin_not_set") };
+  const token = (await cookies()).get(ELEVATION_COOKIE)?.value;
+  const claims = token ? verifyElevation(token, secret) : null;
+  if (!claims || claims.userId !== ctx.user.userId) return { error: fail("pin_required") };
+  return ctx;
 }
 
 /** Authorised device from its cookie; or an error response. */

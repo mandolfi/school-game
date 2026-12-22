@@ -56,6 +56,27 @@ export const SCHEMA: string[] = [
     last_seen_at timestamptz,
     revoked_at   timestamptz
   )`,
+  `ALTER TABLE mt_family_members ADD COLUMN IF NOT EXISTS pin_hash text`,
+  `ALTER TABLE mt_family_members ADD COLUMN IF NOT EXISTS pin_failed int NOT NULL DEFAULT 0`,
+  `ALTER TABLE mt_family_members ADD COLUMN IF NOT EXISTS pin_locked_until timestamptz`,
+  // One-time pairing codes: a parent creates one on THEIR phone, the child types it on the child's
+  // device. Only the hash is stored; the child's e-mail address (if used to send the link) is not.
+  `CREATE TABLE IF NOT EXISTS mt_device_pairings (
+    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    family_id   uuid NOT NULL REFERENCES mt_families(id) ON DELETE CASCADE,
+    code_hash   text NOT NULL UNIQUE,
+    label       text,
+    created_by  text NOT NULL,
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    expires_at  timestamptz NOT NULL,
+    used_at     timestamptz,
+    device_id   uuid
+  )`,
+  `CREATE TABLE IF NOT EXISTS mt_pair_failures (
+    client_hash text NOT NULL,
+    at          timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS mt_pair_failures_client ON mt_pair_failures (client_hash, at)`,
   `CREATE TABLE IF NOT EXISTS mt_audit_log (
     id            bigserial PRIMARY KEY,
     family_id     uuid NOT NULL REFERENCES mt_families(id) ON DELETE CASCADE,
