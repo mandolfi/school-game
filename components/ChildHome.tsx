@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import Mascot from "@/components/Mascot";
+import XpBar from "@/components/XpBar";
 import { AVATAR_EMOJI } from "@/lib/avatars";
 import { api, errorText } from "@/lib/client-api";
 import type { ExerciseLevel } from "@/lib/math5/exercise-types";
@@ -73,59 +75,74 @@ export default function ChildHome() {
     if (Number.isFinite(n)) void submit(n); else setErr("Scrivi un numero.");
   }
 
-  if (!me || !dash || !cur) return <p className="muted">Caricamento…</p>;
+  if (!me || !dash || !cur) return <div className="center"><Mascot mood="think" size={110} /><p className="muted">Caricamento…</p></div>;
   const t = dash.today;
   const pct = Math.min(100, (t.xp / t.rule.thresholdXp) * 100);
+  const unlocked = t.xpToThreshold <= 0;
+  const lvlPct = dash.nextAt ? Math.min(100, (dash.totalXp / dash.nextAt) * 100) : 100;
   const ex = cur.ex;
   const opts = ex.optionsL ? ex.optionsL.map((o) => o.it) : ex.options;
+  const mood = fb ? (fb.correct ? "cheer" : "oops") : "happy";
 
   return (
     <>
-      <div className="row" style={{ justifyContent: "space-between" }}>
-        <h1><span className="avatar">{AVATAR_EMOJI[me.avatar]}</span> {me.nickname}</h1>
-        <button className="ghost" onClick={async () => { await api("/api/child/login", "DELETE"); window.location.assign("/bambino"); }}>Cambia utente</button>
+      <div className="player">
+        <span className="avatar-sm">{AVATAR_EMOJI[me.avatar]}</span>
+        <div>
+          <div className="who">{me.nickname} <span className="level">⭐ Livello {dash.level}</span></div>
+          <XpBar pct={lvlPct} tone="goal" label="Verso il prossimo livello" />
+          <span className="muted">{fmt(dash.totalXp)} XP totali{dash.nextAt ? ` · prossimo livello a ${dash.nextAt}` : ""}</span>
+        </div>
+        <button className="ghost small" onClick={async () => { await api("/api/child/login", "DELETE"); window.location.assign("/bambino"); }}>Cambia utente</button>
       </div>
 
-      <section className="card">
-        <h2>Oggi</h2>
-        <div className="bar" aria-label="XP di oggi"><div style={{ width: `${pct}%` }} /></div>
-        <p>{t.xpToThreshold > 0
-          ? `Ancora ${fmt(t.xpToThreshold)} XP per i tuoi ${t.rule.basePlayMin} minuti!`
-          : `Hai sbloccato ${t.playMinutes} minuti di gioco! 🎉`}</p>
-        <p className="muted">{fmt(t.xp)} XP oggi · Livello {dash.level}{dash.nextAt ? ` (prossimo a ${dash.nextAt} XP)` : ""} · {fmt(dash.totalXp)} XP totali</p>
+      <section className={`card today ${unlocked ? "unlocked" : ""}`}>
+        <h2>🎮 Il tuo tempo di gioco di oggi</h2>
+        <XpBar pct={pct} big label="XP di oggi" />
+        <p className="big-msg">{unlocked
+          ? `Hai sbloccato ${t.playMinutes} minuti di gioco! 🎉`
+          : `Ancora ${fmt(t.xpToThreshold)} XP per i tuoi ${t.rule.basePlayMin} minuti!`}</p>
+        <p className="sub">{fmt(t.xp)} XP guadagnati oggi</p>
       </section>
 
-      <section className="card">
-        <p className="prompt">{ex.prompt.it}</p>
+      <section className="card quest">
+        <div className="quest-head">
+          <Mascot mood={mood} size={96} />
+          <p className="bubble">{ex.prompt.it}</p>
+        </div>
         {opts ? opts.map((o, i) => (
           <button key={i} className="opt" disabled={busy || !!fb} onClick={() => submit(i)}>{o}</button>
         )) : (
-          <form className="row" onSubmit={onNumber}>
-            <input inputMode="decimal" autoFocus value={input} disabled={busy || !!fb} onChange={(e) => setInput(e.target.value)} aria-label="Risposta" />
-            {ex.unit && <span>{ex.unit}</span>}
-            <button disabled={busy || !!fb || !input}>Controlla</button>
+          <form className="answer-row" onSubmit={onNumber}>
+            <input inputMode="decimal" autoFocus value={input} disabled={busy || !!fb} onChange={(e) => setInput(e.target.value)} aria-label="Risposta" placeholder="La tua risposta" />
+            {ex.unit && <b>{ex.unit}</b>}
+            <button className="mint" disabled={busy || !!fb || !input}>Controlla ✔</button>
           </form>
         )}
         {err && <p className="err" role="alert">{err}</p>}
         {fb && (
-          <div role="status">
-            <p className={fb.correct ? "good" : "err"}>
-              {fb.correct ? `Giusto! +${fmt(fb.xp)} XP` : REASON.incorrect}{fb.correct && fb.reason !== "ok" ? ` ${REASON[fb.reason] ?? ""}` : ""}
-            </p>
-            {!fb.correct && <p className="muted">Suggerimento: {ex.hint.it}</p>}
-            <button onClick={() => next(level)}>Avanti</button>
+          <div role="status" className={`feedback ${fb.correct ? "yes" : "no"}`}>
+            <div className="head">
+              {fb.correct ? <>Giusto! 🎉{fb.xp > 0 && <span className="xp-pop">+{fmt(fb.xp)} XP</span>}</> : REASON.incorrect}
+            </div>
+            {fb.correct && fb.reason !== "ok" && <p>{REASON[fb.reason] ?? ""}</p>}
+            {!fb.correct && <p>💡 Suggerimento: {ex.hint.it}</p>}
+            <button className={fb.correct ? "mint" : ""} onClick={() => next(level)}>Avanti →</button>
           </div>
         )}
       </section>
 
       <section className="card">
-        <h2>I miei obiettivi</h2>
+        <h2>🏆 I miei obiettivi</h2>
         {dash.goals.length === 0 && <p className="muted">I tuoi genitori non hanno ancora impostato obiettivi.</p>}
         {dash.goals.map((g) => (
-          <div key={g.id} style={{ marginBottom: ".6rem" }}>
-            <div>{g.label} → <b>{g.reward}</b> {g.achieved && "🎉"}</div>
-            <div className="bar"><div style={{ width: `${Math.min(100, (g.xp / g.targetXp) * 100)}%` }} /></div>
-            <span className="muted">{fmt(g.xp)} / {g.targetXp} XP{g.period === "week" ? " questa settimana" : ""}</span>
+          <div key={g.id} className={`goal ${g.achieved ? "done" : ""}`}>
+            <div className="gift" aria-hidden>{g.achieved ? "🎉" : "🎁"}</div>
+            <div>
+              <div className="t">{g.label} → <span>{g.reward}</span></div>
+              <XpBar pct={(g.xp / g.targetXp) * 100} tone={g.achieved ? "ok" : "goal"} label={g.label} />
+              <span className="muted">{fmt(g.xp)} / {g.targetXp} XP{g.period === "week" ? " questa settimana" : ""}</span>
+            </div>
           </div>
         ))}
       </section>
