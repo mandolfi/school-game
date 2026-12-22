@@ -2,7 +2,7 @@
 
 App gamificata per aiutare i bambini a studiare, dalle elementari al Gymnasium (Baviera). Gli **XP guadagnati studiando diventano la valuta** con cui i bambini si guadagnano tempo di gioco e premi, decisi dai genitori.
 
-> Stato: **fase di progettazione**. Per ora il repository contiene solo la documentazione, nessun codice applicativo.
+> Stato: **Fase 0 in corso**. Scaffolding Next.js, schema famiglia e sessione bambino con PIN (vedi `docs/PRD.md`).
 
 ## Visione
 
@@ -29,3 +29,13 @@ Soglie XP, gioco proporzionale sotto i 15 minuti e scadenza serale del credito s
 ## Origine
 
 Parte dall'app [Mathe Teacher](https://github.com/mandolfi/math_teacher), che copre la matematica di 5ª Gymnasium.
+
+## Sviluppo
+
+```bash
+npm install
+cp .env.example .env.local   # DATABASE_URL, Neon Auth, SESSION_SECRET
+npm run dev                  # http://localhost:3200
+npm test                     # test su PGlite in memoria, nessun DB esterno
+npm run typecheck
+```
