@@ -3,6 +3,7 @@ import { childLogin } from "@/lib/family";
 import {
   CHILD_COOKIE, CHILD_SESSION_SECONDS, cookieBase, deviceContext, fail, failFrom, ok, readJson, sessionSecret, str,
 } from "@/lib/http";
+import { normalizeLang } from "@/lib/i18n/lang";
 import { signChildSession } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
     const token = signChildSession(
       { childId: child.id, familyId: child.family_id, deviceId: ctx.device.id, exp }, secret);
     (await cookies()).set(CHILD_COOKIE, token, { ...cookieBase, maxAge: CHILD_SESSION_SECONDS });
-    return ok({ child: { id: child.id, nickname: child.nickname, avatar: child.avatar, grade: child.grade } });
+    return ok({ child: { id: child.id, nickname: child.nickname, avatar: child.avatar, grade: child.grade, lang: normalizeLang(child.lang) } });
   } catch (err) {
     return failFrom(err);
   }

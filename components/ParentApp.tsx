@@ -6,7 +6,10 @@ import Brand from "@/components/Brand";
 import Mascot from "@/components/Mascot";
 import XpBar from "@/components/XpBar";
 import { AVATAR_EMOJI, AVATAR_KEYS } from "@/lib/avatars";
+import Rich from "@/components/Rich";
+import { useI18n } from "@/components/I18nProvider";
 import { api, errorText } from "@/lib/client-api";
+import type { MessageKey } from "@/lib/i18n/messages";
 
 interface Family { family: { id: string; name: string }; parents: { id: string; name: string | null }[]; children: unknown[] }
 interface Goal { id: string; label: string; targetXp: number; period: string; reward: string; xp: number; achieved: boolean; deliveredAt: string | null; childId: string | null }
@@ -30,6 +33,7 @@ function useAction() {
 }
 
 export default function ParentApp() {
+  const { t } = useI18n();
   const [fam, setFam] = useState<Family | null | undefined>(undefined);
   const [dash, setDash] = useState<ChildDash[]>([]);
   const [rule, setRule] = useState<Rule | null>(null);
@@ -39,7 +43,7 @@ export default function ParentApp() {
   const load = useCallback(async () => {
     const f = await api<{ family: Family | null }>("/api/family");
     if (f.status === 401) { window.location.assign("/login"); return; }
-    if (!f.ok) { setFatal(errorText(f.error)); return; }
+    if (!f.ok) { setFatal(errorText(f.error, t)); return; }
     setFam(f.data!.family);
     if (f.data!.family) {
       const [d, r] = await Promise.all([
@@ -49,71 +53,72 @@ export default function ParentApp() {
       if (d.ok) setDash(d.data!.children);
       if (r.ok) setRule(r.data!.rule);
     }
-  }, []);
+  }, [t]);
   useEffect(() => { void load(); }, [load]);
 
-  async function run(p: Promise<{ ok: boolean; error: string | null }>, okText: string) {
+  async function run(p: Promise<{ ok: boolean; error: string | null }>, okKey: MessageKey) {
     const r = await p;
-    action.set({ text: r.ok ? okText : errorText(r.error), ok: r.ok });
+    action.set({ text: r.ok ? t(okKey) : errorText(r.error, t), ok: r.ok });
     if (r.ok) await load();
     return r.ok;
   }
 
   if (fatal) return <p className="notice bad">{fatal}</p>;
-  if (fam === undefined) return <div className="center"><Mascot mood="think" size={110} /><p className="muted">Caricamento…</p></div>;
+  if (fam === undefined) return <div className="center"><Mascot mood="think" size={110} /><p className="muted">{t("common.loading")}</p></div>;
   if (!fam) return <Onboarding onDone={load} />;
 
   return (
     <>
-      <Brand right={<button className="ghost small" onClick={async () => { await authClient.signOut(); window.location.assign("/"); }}>Esci</button>} />
+      <Brand right={<button className="ghost small" onClick={async () => { await authClient.signOut(); window.location.assign("/"); }}>{t("common.logout")}</button>} />
       <div className="parent-hero">
         <Mascot mood="happy" size={72} />
-        <div><p className="muted" style={{ margin: 0 }}>Area genitori</p><h1>Famiglia {fam.family.name}</h1></div>
+        <div><p className="muted" style={{ margin: 0 }}>{t("parent.area")}</p><h1>{t("parent.family", { name: fam.family.name })}</h1></div>
       </div>
       {action.msg && <p className={`notice ${action.msg.ok ? "" : "bad"}`} role="status">{action.msg.text}</p>}
 
-      {dash.length === 0 && <div className="card center"><p>👶 Nessun bambino ancora: aggiungine uno qui sotto.</p></div>}
+      {dash.length === 0 && <div className="card center"><p>{t("parent.noKids")}</p></div>}
       {dash.map((d) => <ChildCard key={d.child.id} d={d} onDeliver={(id) =>
-        run(api(`/api/family/goals/${id}`, "PATCH", { action: "deliver" }), "Premio segnato come consegnato.")}
-        onRemove={(id) => run(api(`/api/family/goals/${id}`, "DELETE"), "Obiettivo rimosso.")} />)}
+        run(api(`/api/family/goals/${id}`, "PATCH", { action: "deliver" }), "parent.ok.delivered")}
+        onRemove={(id) => run(api(`/api/family/goals/${id}`, "DELETE"), "parent.ok.goalRemoved")} />)}
 
-      <AddGoal kids={dash.map((d) => d.child)} onAdd={(b) => run(api("/api/family/goals", "POST", b), "Obiettivo creato.")} />
-      <AddChild onAdd={(b) => run(api("/api/family/children", "POST", b), "Bambino aggiunto.")} />
+      <AddGoal kids={dash.map((d) => d.child)} onAdd={(b) => run(api("/api/family/goals", "POST", b), "parent.ok.goalCreated")} />
+      <AddChild onAdd={(b) => run(api("/api/family/children", "POST", b), "parent.ok.childAdded")} />
       <Devices onAuthorize={() => run(api("/api/family/devices", "POST", { label: navigator.userAgent.slice(0, 40) }),
-        "Questo dispositivo ora può essere usato dai bambini (/bambino).")} />
+        "parent.ok.deviceAuthorized")} />
       <Invite />
-      {rule && <RuleEditor rule={rule} onSave={(r) => run(api("/api/family/rule", "PUT", r), "Regola salvata.")} />}
+      {rule && <RuleEditor rule={rule} onSave={(r) => run(api("/api/family/rule", "PUT", r), "parent.ok.ruleSaved")} />}
     </>
   );
 }
 
 function Onboarding({ onDone }: { onDone: () => void }) {
+  const { t } = useI18n();
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [err, setErr] = useState<string | null>(null);
   async function create(e: FormEvent) {
     e.preventDefault();
     const r = await api("/api/family", "POST", { name });
-    if (r.ok) onDone(); else setErr(errorText(r.error));
+    if (r.ok) onDone(); else setErr(errorText(r.error, t));
   }
   async function join(e: FormEvent) {
     e.preventDefault();
     const r = await api("/api/family/join", "POST", { code });
-    if (r.ok) onDone(); else setErr(errorText(r.error));
+    if (r.ok) onDone(); else setErr(errorText(r.error, t));
   }
   return (
     <>
       <Brand />
-      <div className="center"><Mascot mood="cheer" size={120} /><h1>Benvenuto in School Game!</h1></div>
+      <div className="center"><Mascot mood="cheer" size={120} /><h1>{t("parent.welcome")}</h1></div>
       <form className="card stack" onSubmit={create}>
-        <h2>🏠 Crea la tua famiglia</h2>
-        <input placeholder="Nome famiglia" required value={name} onChange={(e) => setName(e.target.value)} />
-        <button className="sun">Crea</button>
+        <h2>🏠 {t("parent.createFamily")}</h2>
+        <input placeholder={t("parent.familyName")} required value={name} onChange={(e) => setName(e.target.value)} />
+        <button className="sun">{t("parent.create")}</button>
       </form>
       <form className="card stack" onSubmit={join}>
-        <h2>🔗 Oppure entra con un codice invito</h2>
+        <h2>🔗 {t("parent.joinTitle")}</h2>
         <input placeholder="XXXX-XXXX" required value={code} onChange={(e) => setCode(e.target.value)} />
-        <button className="ghost">Entra</button>
+        <button className="ghost">{t("parent.join")}</button>
       </form>
       {err && <p className="notice bad">{err}</p>}
     </>
@@ -121,6 +126,7 @@ function Onboarding({ onDone }: { onDone: () => void }) {
 }
 
 function ChildCard({ d, onDeliver, onRemove }: { d: ChildDash; onDeliver: (id: string) => void; onRemove: (id: string) => void }) {
+  const { t } = useI18n();
   const pct = Math.min(100, (d.today.xp / Math.max(1, d.today.xp + d.today.xpToThreshold)) * 100);
   return (
     <section className="card">
@@ -128,34 +134,34 @@ function ChildCard({ d, onDeliver, onRemove }: { d: ChildDash; onDeliver: (id: s
         <div className="av">{AVATAR_EMOJI[d.child.avatar]}</div>
         <div>
           <h2>{d.child.nickname}</h2>
-          <span className="chip">🎒 {d.child.grade}ª classe</span>
+          <span className="chip">🎒 {t("parent.grade", { n: d.child.grade })}</span>
         </div>
       </div>
-      <XpBar pct={pct} tone={d.today.xpToThreshold > 0 ? "xp" : "ok"} label="XP di oggi" />
-      <p className="muted">Oggi: <b>{fmt(d.today.xp)} XP</b> → {d.today.playMinutes} min di gioco sbloccati
-        {d.today.xpToThreshold > 0 ? ` (mancano ${fmt(d.today.xpToThreshold)} XP al pacchetto base)` : " (pacchetto base raggiunto ✅)"}</p>
+      <XpBar pct={pct} tone={d.today.xpToThreshold > 0 ? "xp" : "ok"} label={t("parent.xpToday")} />
+      <p className="muted"><Rich text={t("parent.todaySummary", { xp: fmt(d.today.xp), min: d.today.playMinutes })} />
+        {d.today.xpToThreshold > 0 ? t("parent.missingBase", { xp: fmt(d.today.xpToThreshold) }) : t("parent.baseDone")}</p>
       <div className="grid">
-        <div className="stat"><span className="ico">⏱️</span><b>{min(d.today.activeSeconds)} min</b>studio oggi</div>
-        <div className="stat"><span className="ico">⚡</span><b>{fmt(d.weekXp)}</b>XP settimana</div>
-        <div className="stat"><span className="ico">📅</span><b>{min(d.weekActiveSeconds)} min</b>studio settimana</div>
-        <div className="stat"><span className="ico">🏅</span><b>{fmt(d.totalXp)}</b>XP totali</div>
-        <div className="stat"><span className="ico">🎯</span><b>{d.correctRate === null ? "–" : `${Math.round(d.correctRate * 100)}%`}</b>risposte giuste</div>
+        <div className="stat"><span className="ico">⏱️</span><b>{t("parent.stat.minutes", { n: min(d.today.activeSeconds) })}</b>{t("parent.stat.studyToday")}</div>
+        <div className="stat"><span className="ico">⚡</span><b>{fmt(d.weekXp)}</b>{t("parent.stat.weekXp")}</div>
+        <div className="stat"><span className="ico">📅</span><b>{t("parent.stat.minutes", { n: min(d.weekActiveSeconds) })}</b>{t("parent.stat.studyWeek")}</div>
+        <div className="stat"><span className="ico">🏅</span><b>{fmt(d.totalXp)}</b>{t("parent.stat.totalXp")}</div>
+        <div className="stat"><span className="ico">🎯</span><b>{d.correctRate === null ? "–" : `${Math.round(d.correctRate * 100)}%`}</b>{t("parent.stat.correct")}</div>
       </div>
-      <h3>🔍 Argomenti da rinforzare (30 giorni)</h3>
-      {d.weakTopics.length === 0 ? <p className="muted">Nessun errore registrato.</p> : (
-        <ul className="weak">{d.weakTopics.map((w) => <li key={w.exerciseType}>{w.exerciseType}: {w.errors} errori su {w.attempts}</li>)}</ul>
+      <h3>🔍 {t("parent.weak")}</h3>
+      {d.weakTopics.length === 0 ? <p className="muted">{t("parent.noErrors")}</p> : (
+        <ul className="weak">{d.weakTopics.map((w) => <li key={w.exerciseType}>{t("parent.weakItem", { type: w.exerciseType, errors: w.errors, attempts: w.attempts })}</li>)}</ul>
       )}
-      <h3>🏆 Obiettivi</h3>
-      {d.goals.length === 0 ? <p className="muted">Nessun obiettivo.</p> : d.goals.map((g) => (
+      <h3>🏆 {t("parent.goals")}</h3>
+      {d.goals.length === 0 ? <p className="muted">{t("parent.noGoals")}</p> : d.goals.map((g) => (
         <div key={g.id} className={`goal ${g.achieved ? "done" : ""}`}>
           <div className="gift" aria-hidden>{g.deliveredAt ? "✅" : g.achieved ? "🎉" : "🎁"}</div>
           <div className="stack" style={{ gap: ".35rem" }}>
-            <div className="t">{g.label} → <span>{g.reward}</span> <span className="muted">({g.period === "week" ? "settimana" : "totale"}: {fmt(g.xp)}/{g.targetXp} XP)</span></div>
+            <div className="t">{g.label} → <span>{g.reward}</span> <span className="muted">({g.period === "week" ? t("parent.periodWeek") : t("parent.periodTotal")}: {fmt(g.xp)}/{g.targetXp} XP)</span></div>
             <XpBar pct={(g.xp / g.targetXp) * 100} tone={g.achieved ? "ok" : "goal"} label={g.label} />
             <div className="row">
-              {g.achieved && !g.deliveredAt && <button className="mint small" onClick={() => onDeliver(g.id)}>Segna come consegnato</button>}
-              {g.deliveredAt && <span className="good">Consegnato</span>}
-              <button className="danger small" onClick={() => onRemove(g.id)}>Rimuovi</button>
+              {g.achieved && !g.deliveredAt && <button className="mint small" onClick={() => onDeliver(g.id)}>{t("parent.deliver")}</button>}
+              {g.deliveredAt && <span className="good">{t("parent.delivered")}</span>}
+              <button className="danger small" onClick={() => onRemove(g.id)}>{t("common.remove")}</button>
             </div>
           </div>
         </div>
@@ -165,6 +171,7 @@ function ChildCard({ d, onDeliver, onRemove }: { d: ChildDash; onDeliver: (id: s
 }
 
 function AddChild({ onAdd }: { onAdd: (b: object) => Promise<boolean> }) {
+  const { t, lang } = useI18n();
   const [nickname, setNickname] = useState("");
   const [avatar, setAvatar] = useState("fox");
   const [grade, setGrade] = useState(5);
@@ -172,26 +179,27 @@ function AddChild({ onAdd }: { onAdd: (b: object) => Promise<boolean> }) {
   const [consent, setConsent] = useState(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (await onAdd({ nickname, avatar, grade, pin })) { setNickname(""); setPin(""); setConsent(false); }
+    if (await onAdd({ nickname, avatar, grade, pin, lang })) { setNickname(""); setPin(""); setConsent(false); }
   }
   return (
     <form className="card form-grid" onSubmit={submit}>
-      <h2 className="full">👶 Aggiungi un bambino</h2>
-      <label>Soprannome<input required maxLength={20} value={nickname} onChange={(e) => setNickname(e.target.value)} /></label>
-      <label>Avatar<select value={avatar} onChange={(e) => setAvatar(e.target.value)}>
-        {AVATAR_KEYS.map((k) => <option key={k} value={k}>{AVATAR_EMOJI[k]} {k}</option>)}</select></label>
-      <label>Classe<input type="number" min={1} max={13} value={grade} onChange={(e) => setGrade(Number(e.target.value))} /></label>
-      <label>PIN (4 cifre)<input required inputMode="numeric" pattern="\d{4}" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value)} /></label>
+      <h2 className="full">👶 {t("parent.addChild")}</h2>
+      <label>{t("parent.nickname")}<input required maxLength={20} value={nickname} onChange={(e) => setNickname(e.target.value)} /></label>
+      <label>{t("parent.avatar")}<select value={avatar} onChange={(e) => setAvatar(e.target.value)}>
+        {AVATAR_KEYS.map((k) => <option key={k} value={k}>{AVATAR_EMOJI[k]} {t(`avatar.${k}` as MessageKey)}</option>)}</select></label>
+      <label>{t("parent.gradeLabel")}<input type="number" min={1} max={13} value={grade} onChange={(e) => setGrade(Number(e.target.value))} /></label>
+      <label>{t("parent.pin4")}<input required inputMode="numeric" pattern="\d{4}" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value)} /></label>
       <label className="check full">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
-        Sono il genitore e acconsento a creare il profilo (solo soprannome, classe, avatar e risultati).
+        {t("parent.consent")}
       </label>
-      <button className="sun full" disabled={!consent}>Aggiungi</button>
+      <button className="sun full" disabled={!consent}>{t("parent.add")}</button>
     </form>
   );
 }
 
 function AddGoal({ kids, onAdd }: { kids: { id: string; nickname: string }[]; onAdd: (b: object) => Promise<boolean> }) {
+  const { t } = useI18n();
   const [childId, setChildId] = useState("");
   const [label, setLabel] = useState("");
   const [targetXp, setTargetXp] = useState(100);
@@ -203,61 +211,64 @@ function AddGoal({ kids, onAdd }: { kids: { id: string; nickname: string }[]; on
   }
   return (
     <form className="card form-grid" onSubmit={submit}>
-      <h2 className="full">🎁 Nuovo obiettivo e premio</h2>
-      <label>Per<select value={childId} onChange={(e) => setChildId(e.target.value)}>
-        <option value="">Tutti i bambini</option>{kids.map((k) => <option key={k.id} value={k.id}>{k.nickname}</option>)}</select></label>
-      <label>Obiettivo<input required maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="1.000 XP" /></label>
+      <h2 className="full">🎁 {t("parent.newGoal")}</h2>
+      <label>{t("parent.for")}<select value={childId} onChange={(e) => setChildId(e.target.value)}>
+        <option value="">{t("common.all")}</option>{kids.map((k) => <option key={k.id} value={k.id}>{k.nickname}</option>)}</select></label>
+      <label>{t("parent.goal")}<input required maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("parent.goalPlaceholder")} /></label>
       <label>XP<input type="number" min={1} value={targetXp} onChange={(e) => setTargetXp(Number(e.target.value))} /></label>
-      <label>Periodo<select value={period} onChange={(e) => setPeriod(e.target.value)}>
-        <option value="total">Totale</option><option value="week">Settimana</option></select></label>
-      <label>Premio<input required maxLength={60} value={reward} onChange={(e) => setReward(e.target.value)} placeholder="Un giocattolo" /></label>
-      <button className="sun full">Crea obiettivo</button>
+      <label>{t("parent.period")}<select value={period} onChange={(e) => setPeriod(e.target.value)}>
+        <option value="total">{t("parent.periodTotal")}</option><option value="week">{t("parent.periodWeek")}</option></select></label>
+      <label>{t("parent.reward")}<input required maxLength={60} value={reward} onChange={(e) => setReward(e.target.value)} placeholder={t("parent.rewardPlaceholder")} /></label>
+      <button className="sun full">{t("parent.createGoal")}</button>
     </form>
   );
 }
 
 function Devices({ onAuthorize }: { onAuthorize: () => void }) {
+  const { t } = useI18n();
   return (
     <section className="card">
-      <h2>📱 Dispositivo dei bambini</h2>
-      <p className="muted">Autorizza questo browser: i bambini potranno scegliere il loro profilo e inserire il PIN su <b>/bambino</b>.</p>
-      <button className="mint" onClick={onAuthorize}>Autorizza questo dispositivo</button>
+      <h2>📱 {t("parent.devices")}</h2>
+      <p className="muted"><Rich text={t("parent.devicesText")} /></p>
+      <button className="mint" onClick={onAuthorize}>{t("parent.authorize")}</button>
     </section>
   );
 }
 
 function Invite() {
+  const { t } = useI18n();
   const [code, setCode] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   return (
     <section className="card">
-      <h2>💌 Invita l'altro genitore</h2>
+      <h2>💌 {t("parent.invite")}</h2>
       <button onClick={async () => {
         const r = await api<{ code: string }>("/api/family/invites", "POST");
-        if (r.ok) { setCode(r.data!.code); setErr(null); } else setErr(errorText(r.error));
-      }}>Genera codice</button>
-      {code && <p>Codice (valido 48 ore, monouso): <b className="chip sun">{code}</b></p>}
+        if (r.ok) { setCode(r.data!.code); setErr(null); } else setErr(errorText(r.error, t));
+      }}>{t("parent.genCode")}</button>
+      {code && <p>{t("parent.codeInfo")} <b className="chip sun">{code}</b></p>}
       {err && <p className="err">{err}</p>}
     </section>
   );
 }
 
 function RuleEditor({ rule, onSave }: { rule: Rule; onSave: (r: Rule) => void }) {
+  const { t } = useI18n();
   const [r, setR] = useState(rule);
   const num = (k: keyof Rule) => (e: React.ChangeEvent<HTMLInputElement>) => setR({ ...r, [k]: Number(e.target.value) });
   return (
     <form className="card form-grid" onSubmit={(e) => { e.preventDefault(); onSave(r); }}>
-      <h2 className="full">⚙️ Regola giornaliera</h2>
-      <label>XP per il pacchetto base<input type="number" min={1} value={r.thresholdXp} onChange={num("thresholdXp")} /></label>
-      <label>Minuti di gioco del pacchetto<input type="number" min={0} value={r.basePlayMin} onChange={num("basePlayMin")} /></label>
-      <label>Minuti per XP extra<input type="number" min={0} step="0.5" value={r.perXpPlayMin} onChange={num("perXpPlayMin")} /></label>
-      <label>Tetto XP al giorno<input type="number" min={1} value={r.dailyXpCap} onChange={num("dailyXpCap")} /></label>
+      <h2 className="full">⚙️ {t("parent.rule")}</h2>
+      <label>{t("parent.rule.threshold")}<input type="number" min={1} value={r.thresholdXp} onChange={num("thresholdXp")} /></label>
+      <label>{t("parent.rule.baseMin")}<input type="number" min={0} value={r.basePlayMin} onChange={num("basePlayMin")} /></label>
+      <label>{t("parent.rule.perXp")}<input type="number" min={0} step="0.5" value={r.perXpPlayMin} onChange={num("perXpPlayMin")} /></label>
+      <label>{t("parent.rule.cap")}<input type="number" min={1} value={r.dailyXpCap} onChange={num("dailyXpCap")} /></label>
       <label className="check full">
         <input type="checkbox" checked={r.proportionalBelow} onChange={(e) => setR({ ...r, proportionalBelow: e.target.checked })} />
-        Gioco proporzionale sotto la soglia
+        {t("parent.rule.proportional")}
       </label>
-      <p className="muted full">1 XP ≈ 1 minuto di studio. Il credito scade a fine giornata. Valori provvisori.</p>
-      <button className="sun full">Salva regola</button>
+      <p className="muted full">{t("parent.rule.note")}</p>
+      <button className="sun full">{t("parent.saveRule")}</button>
     </form>
   );
 }

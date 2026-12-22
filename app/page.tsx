@@ -1,36 +1,39 @@
 import Link from "next/link";
 import Brand from "@/components/Brand";
 import Mascot from "@/components/Mascot";
+import Rich from "@/components/Rich";
+import { getT } from "@/lib/i18n/server";
 
 const STEPS = [
-  { icon: "📚", title: "Studia", text: "Esercizi brevi e divertenti, a misura di classe." },
-  { icon: "⚡", title: "Guadagna XP", text: "Ogni risposta giusta riempie la barra e fa salire di livello." },
-  { icon: "🎮", title: "Gioca", text: "Gli XP diventano tempo di gioco e premi scelti dai genitori." },
-];
+  { icon: "📚", key: "home.step1" },
+  { icon: "⚡", key: "home.step2" },
+  { icon: "🎮", key: "home.step3" },
+] as const;
 
-export default function Home() {
+export default async function Home() {
+  const { t } = await getT();
   return (
     <main>
       <Brand />
       <section className="hero">
         <Mascot mood="cheer" size={170} />
-        <h1>Studia, guadagna <em>XP</em>, gioca!</h1>
-        <p className="lead">Con Gufo imparare diventa un gioco. Più studi, più tempo di gioco sblocchi.</p>
+        <h1><Rich text={t("home.title")} /></h1>
+        <p className="lead">{t("home.lead")}</p>
         <div className="cta">
-          <Link className="btn sun big" href="/bambino">🚀 Sono un bambino</Link>
-          <Link className="btn ghost" href="/genitore">👪 Sono un genitore</Link>
+          <Link className="btn sun big" href="/bambino">🚀 {t("home.kid")}</Link>
+          <Link className="btn ghost" href="/genitore">👪 {t("home.parent")}</Link>
         </div>
       </section>
-      <section className="steps" aria-label="Come funziona">
+      <section className="steps" aria-label={t("home.steps.aria")}>
         {STEPS.map((s, i) => (
-          <div className="step" key={s.title}>
+          <div className="step" key={s.key}>
             <span className="big" aria-hidden>{s.icon}</span>
-            <b>{i + 1}. {s.title}</b>
-            <span className="t">{s.text}</span>
+            <b>{i + 1}. {t(`${s.key}.title`)}</b>
+            <span className="t">{t(`${s.key}.text`)}</span>
           </div>
         ))}
       </section>
-      <p className="trust">🔒 Niente pubblicità, nessun dato personale dei bambini: solo soprannome e risultati. I genitori decidono le regole.</p>
+      <p className="trust">🔒 {t("home.trust")}</p>
     </main>
   );
 }

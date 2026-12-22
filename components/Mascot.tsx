@@ -1,10 +1,15 @@
+"use client";
+
+import { useI18n } from "@/components/I18nProvider";
+
 /** «Gufo», la mascotte di School Game: SVG semplice, nessuna dipendenza. */
 export type Mood = "happy" | "cheer" | "think" | "oops";
 
 export default function Mascot({ mood = "happy", size = 120, className = "" }: { mood?: Mood; size?: number; className?: string }) {
+  const { t } = useI18n();
   const eyeY = mood === "think" ? 66 : 68;
   return (
-    <svg className={`mascot ${className}`} width={size} height={size} viewBox="0 0 140 140" role="img" aria-label="Gufo, la mascotte">
+    <svg className={`mascot ${className}`} width={size} height={size} viewBox="0 0 140 140" role="img" aria-label={t("mascot.label")}>
       <ellipse cx="70" cy="132" rx="34" ry="6" fill="#1d1646" opacity=".12" />
       {/* orecchie */}
       <path d="M32 34 L46 14 L58 36 Z" fill="#6c4cf1" />

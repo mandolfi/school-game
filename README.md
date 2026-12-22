@@ -41,3 +41,7 @@ npm run typecheck
 ```
 
 Per provare l'app online: [docs/SETUP.md](docs/SETUP.md).
+
+## Lingue (DE / IT)
+
+L'interfaccia è bilingue, **tedesco (predefinito)** e italiano. Testi in `lib/i18n/messages.ts` (ogni chiave in entrambe le lingue, verificato da `tests/i18n.test.ts`). La scelta si fa con il selettore DE | IT: è salvata sul dispositivo (cookie `sg_lang`) e, per i bambini, anche sul profilo (`mt_children.lang`). Gli esercizi di matematica leggono i testi `de`/`it` dei generatori.
