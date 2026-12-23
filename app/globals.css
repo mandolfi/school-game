@@ -209,3 +209,8 @@ input[type=checkbox] { width: 24px; flex: none; }
 .grade-pick select { width: auto; min-height: 0; padding: .25rem .5rem; }
 .today.little .big-msg { font-size: 1.6rem; text-align: center; }
 .little-fb .bubble { grid-column: 1 / -1; order: 3; font-size: 1.1rem; }
+
+/* Scelta della materia (classi 1–4) */
+.subjects { display: flex; gap: .6rem; margin-bottom: .8rem; }
+.subject { flex: 1; min-height: 52px; font-size: 1.15rem; border-radius: 16px; background: var(--brand-l); box-shadow: 0 4px 0 var(--line); }
+.subject.on { background: var(--brand); color: #fff; }
