@@ -1,7 +1,7 @@
 import type { Db } from "./db.ts";
 import { normalizeLang, type Lang } from "./i18n/lang.ts";
 import {
-  hashPin, newDeviceToken, newInviteCode, normalizeInviteCode, PARENT_PIN_RE, PIN_RE, sha256, verifyPin,
+  hashPin, newDeviceToken, newInviteCode, normalizeInviteCode, PIN_RE, sha256, verifyPin,
 } from "./security.ts";
 
 /** Avatars come from a fixed catalogue; no uploads (PRD §9.3). */
@@ -22,7 +22,7 @@ export const EMAIL_PER_HOUR_LIMIT = 5;
 export type FamilyErrorCode =
   | "invalid_input" | "already_in_family" | "not_a_member" | "not_found"
   | "limit_reached" | "invite_invalid" | "pin_wrong" | "pin_locked" | "device_invalid"
-  | "unsupported_exercise" | "pin_required" | "pin_not_set" | "pin_already_set" | "rate_limited"
+  | "unsupported_exercise" | "rate_limited"
   | "child_device" | "consent_required";
 
 export class FamilyError extends Error {
@@ -242,49 +242,6 @@ export async function emailBudgetLeft(db: Db, userId: string): Promise<number> {
 /** Records that a link was e-mailed, with the parent's consent. Only the kind, never the address. */
 export async function auditEmailSent(db: Db, userId: string, kind: "child_link" | "parent_invite") {
   await audit(db, await requireFamilyId(db, userId), userId, `email.${kind}`, { consent: true });
-}
-
-/** Separate parent PIN: protects rules, goals, rewards, children, devices and invites. */
-export async function hasParentPin(db: Db, userId: string): Promise<boolean> {
-  const rows = await db.query<{ pin_hash: string | null }>(
-    "SELECT pin_hash FROM mt_family_members WHERE user_id = $1", [userId]);
-  return Boolean(rows[0]?.pin_hash);
-}
-
-/** First PIN: no current PIN needed. Changing it requires the current one. */
-export async function setParentPin(db: Db, userId: string, pin: string, currentPin?: string): Promise<void> {
-  const familyId = await requireFamilyId(db, userId);
-  if (!PARENT_PIN_RE.test(pin)) throw new FamilyError("invalid_input");
-  if (await hasParentPin(db, userId)) {
-    await verifyParentPin(db, userId, currentPin ?? "");
-  }
-  await db.query(
-    "UPDATE mt_family_members SET pin_hash = $2, pin_failed = 0, pin_locked_until = NULL WHERE user_id = $1",
-    [userId, await hashPin(pin)]);
-  await audit(db, familyId, userId, "parent_pin.set");
-}
-
-/** Checks the parent PIN with the same lockout as child PINs. Throws pin_not_set / pin_wrong / pin_locked. */
-export async function verifyParentPin(db: Db, userId: string, pin: string): Promise<void> {
-  const rows = await db.query<{ family_id: string; pin_hash: string | null; locked: boolean }>(
-    `SELECT family_id, pin_hash, (pin_locked_until IS NOT NULL AND pin_locked_until > now()) AS locked
-     FROM mt_family_members WHERE user_id = $1`, [userId]);
-  const m = rows[0];
-  if (!m) throw new FamilyError("not_a_member");
-  if (!m.pin_hash) throw new FamilyError("pin_not_set");
-  if (m.locked) throw new FamilyError("pin_locked");
-  if (!PARENT_PIN_RE.test(pin) || !(await verifyPin(pin, m.pin_hash))) {
-    await db.query(
-      `UPDATE mt_family_members SET
-         pin_failed = CASE WHEN pin_failed + 1 >= $2 THEN 0 ELSE pin_failed + 1 END,
-         pin_locked_until = CASE WHEN pin_failed + 1 >= $2
-           THEN now() + make_interval(mins => $3) ELSE pin_locked_until END
-       WHERE user_id = $1`,
-      [userId, PIN_MAX_FAILS, PIN_LOCK_MINUTES]);
-    await audit(db, m.family_id, userId, "parent_pin.fail");
-    throw new FamilyError("pin_wrong");
-  }
-  await db.query("UPDATE mt_family_members SET pin_failed = 0, pin_locked_until = NULL WHERE user_id = $1", [userId]);
 }
 
 export interface Device { id: string; familyId: string }

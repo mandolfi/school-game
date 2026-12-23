@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth/client";
 import Brand from "@/components/Brand";
 import Mascot from "@/components/Mascot";
@@ -39,22 +39,6 @@ export default function ParentApp() {
   const [rule, setRule] = useState<Rule | null>(null);
   const [fatal, setFatal] = useState<string | null>(null);
   const action = useAction();
-  const [gate, setGate] = useState<"verify" | "set" | null>(null);
-  const gateDone = useRef<((ok: boolean) => void) | null>(null);
-
-  /** Sensitive calls: if the server wants the parent PIN, ask for it, then retry once. */
-  const guarded = useCallback(async <T,>(fn: () => Promise<ApiResult<T>>): Promise<ApiResult<T>> => {
-    let r = await fn();
-    if (r.error === "pin_required" || r.error === "pin_not_set") {
-      const okPin = await new Promise<boolean>((resolve) => {
-        gateDone.current = resolve;
-        setGate(r.error === "pin_not_set" ? "set" : "verify");
-      });
-      setGate(null);
-      if (okPin) r = await fn();
-    }
-    return r;
-  }, []);
 
   const load = useCallback(async () => {
     const f = await api<{ family: Family | null }>("/api/family");
@@ -79,7 +63,7 @@ export default function ParentApp() {
   useEffect(() => { void load(); }, [load]);
 
   async function run(fn: () => Promise<ApiResult<unknown>>, okKey: MessageKey) {
-    const r = await guarded(fn);
+    const r = await fn();
     action.set({ text: r.ok ? t(okKey) : errorText(r.error, t), ok: r.ok });
     if (r.ok) await load();
     return r.ok;
@@ -105,11 +89,9 @@ export default function ParentApp() {
 
       <AddGoal kids={dash.map((d) => d.child)} onAdd={(b) => run(() => api("/api/family/goals", "POST", b), "parent.ok.goalCreated")} />
       <AddChild onAdd={(b) => run(() => api("/api/family/children", "POST", b), "parent.ok.childAdded")} />
-      <Devices guarded={guarded} onRevoked={(id) => run(() => api(`/api/family/devices/${id}`, "DELETE"), "parent.ok.deviceRevoked")} />
-      <Invite guarded={guarded} />
+      <Devices onRevoked={(id) => run(() => api(`/api/family/devices/${id}`, "DELETE"), "parent.ok.deviceRevoked")} />
+      <Invite />
       {rule && <RuleEditor rule={rule} onSave={(r) => run(() => api("/api/family/rule", "PUT", r), "parent.ok.ruleSaved")} />}
-      <ChangePin onSaved={() => action.set({ text: t("parent.ok.pinSet"), ok: true })} />
-      {gate && <PinGate mode={gate} onDone={(okPin) => gateDone.current?.(okPin)} />}
     </>
   );
 }
@@ -251,11 +233,10 @@ function AddGoal({ kids, onAdd }: { kids: { id: string; nickname: string }[]; on
   );
 }
 
-type Guarded = <T,>(fn: () => Promise<ApiResult<T>>) => Promise<ApiResult<T>>;
 interface DeviceRow { id: string; label: string | null; created_at: string; last_seen_at: string | null }
 interface Issued { code: string; emailed: boolean; emailError?: boolean; emailErrorReason?: string }
 
-function Devices({ guarded, onRevoked }: { guarded: Guarded; onRevoked: (id: string) => Promise<boolean> }) {
+function Devices({ onRevoked }: { onRevoked: (id: string) => Promise<boolean> }) {
   const { t, lang } = useI18n();
   const [devices, setDevices] = useState<DeviceRow[]>([]);
   const [email, setEmail] = useState("");
@@ -269,8 +250,8 @@ function Devices({ guarded, onRevoked }: { guarded: Guarded; onRevoked: (id: str
   useEffect(() => { void reload(); }, [reload]);
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const r = await guarded(() => api<Issued>("/api/family/pairings", "POST",
-      email.trim() ? { email: email.trim(), consent, lang } : {}));
+    const r = await api<Issued>("/api/family/pairings", "POST",
+      email.trim() ? { email: email.trim(), consent, lang } : {});
     if (r.ok) { setIssued(r.data!); setErr(null); setEmail(""); setConsent(false); } else { setIssued(null); setErr(errorText(r.error, t)); }
   }
   return (
@@ -305,7 +286,7 @@ function Devices({ guarded, onRevoked }: { guarded: Guarded; onRevoked: (id: str
   );
 }
 
-function Invite({ guarded }: { guarded: Guarded }) {
+function Invite() {
   const { t, lang } = useI18n();
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
@@ -313,8 +294,8 @@ function Invite({ guarded }: { guarded: Guarded }) {
   const [err, setErr] = useState<string | null>(null);
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const r = await guarded(() => api<Issued>("/api/family/invites", "POST",
-      email.trim() ? { email: email.trim(), consent, lang } : {}));
+    const r = await api<Issued>("/api/family/invites", "POST",
+      email.trim() ? { email: email.trim(), consent, lang } : {});
     if (r.ok) { setIssued(r.data!); setErr(null); setEmail(""); setConsent(false); } else { setIssued(null); setErr(errorText(r.error, t)); }
   }
   return (
@@ -332,54 +313,6 @@ function Invite({ guarded }: { guarded: Guarded }) {
         {issued.emailed && <> · {t("parent.mailSent")}</>}
         {issued.emailError && <> · {t("parent.mailFailed")} <small className="muted">({issued.emailErrorReason})</small></>}</p>}
       {err && <p className="err">{err}</p>}
-    </form>
-  );
-}
-
-/** Asks for the parent PIN (or to choose one, the first time) before a sensitive action. */
-function PinGate({ mode, onDone }: { mode: "verify" | "set"; onDone: (ok: boolean) => void }) {
-  const { t } = useI18n();
-  const [pin, setPin] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    const r = await api("/api/family/pin", mode === "set" ? "PUT" : "POST", { pin });
-    if (r.ok) onDone(true); else { setErr(errorText(r.error, t)); setPin(""); }
-  }
-  return (
-    <div className="pin-overlay">
-    <form className="card stack pin-dialog" onSubmit={submit} role="dialog" aria-modal="true" aria-label={t("parent.pinGate.title")}>
-      <h2>🔐 {t("parent.pinGate.title")}</h2>
-      <p className="muted">{mode === "set" ? t("parent.pinGate.set") : t("parent.pinGate.verify")}</p>
-      <input type="password" inputMode="numeric" pattern="\d{4,8}" minLength={4} maxLength={8} required autoFocus
-        autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value)} aria-label={t("parent.pinGate.title")} />
-      {err && <p className="err" role="alert">{err}</p>}
-      <div className="row">
-        <button className="sun">{t("parent.pinGate.go")}</button>
-        <button type="button" className="ghost" onClick={() => onDone(false)}>{t("parent.pinGate.cancel")}</button>
-      </div>
-    </form>
-    </div>
-  );
-}
-
-function ChangePin({ onSaved }: { onSaved: () => void }) {
-  const { t } = useI18n();
-  const [cur, setCur] = useState("");
-  const [pin, setPin] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    const r = await api("/api/family/pin", "PUT", { pin, currentPin: cur });
-    if (r.ok) { setCur(""); setPin(""); setErr(null); onSaved(); } else setErr(errorText(r.error, t));
-  }
-  return (
-    <form className="card form-grid" onSubmit={submit}>
-      <h2 className="full">🔐 {t("parent.pinSection")}</h2>
-      <label>{t("parent.pinCurrent")}<input type="password" inputMode="numeric" maxLength={8} value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="off" /></label>
-      <label>{t("parent.pinNew")}<input type="password" inputMode="numeric" pattern="\d{4,8}" minLength={4} maxLength={8} required value={pin} onChange={(e) => setPin(e.target.value)} autoComplete="off" /></label>
-      {err && <p className="err full">{err}</p>}
-      <button className="ghost full">{t("parent.pinGate.go")}</button>
     </form>
   );
 }
