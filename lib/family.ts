@@ -12,8 +12,8 @@ export const MAX_CHILDREN = 6;
 export const PIN_MAX_FAILS = 5;
 export const PIN_LOCK_MINUTES = 5;
 export const INVITE_TTL_HOURS = 48;
-/** Device pairing codes live only a few minutes and work once. */
-export const PAIRING_TTL_MINUTES = 10;
+/** Device pairing codes work once and expire after an hour (the device only ever gets a child session). */
+export const PAIRING_TTL_MINUTES = 60;
 export const PAIR_FAIL_LIMIT = 10;
 export const PAIR_FAIL_WINDOW_MINUTES = 15;
 export const EMAIL_PER_HOUR_LIMIT = 5;

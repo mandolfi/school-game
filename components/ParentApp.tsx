@@ -8,6 +8,7 @@ import XpBar from "@/components/XpBar";
 import { AVATAR_EMOJI, AVATAR_KEYS } from "@/lib/avatars";
 import Rich from "@/components/Rich";
 import { useI18n } from "@/components/I18nProvider";
+import { QRCodeSVG } from "qrcode.react";
 import { api, errorText, type ApiResult } from "@/lib/client-api";
 import type { MessageKey } from "@/lib/i18n/messages";
 
@@ -237,6 +238,26 @@ function AddGoal({ kids, onAdd }: { kids: { id: string; nickname: string }[]; on
 interface DeviceRow { id: string; label: string | null; created_at: string; last_seen_at: string | null }
 interface Issued { code: string; emailed: boolean; emailError?: boolean; emailErrorReason?: string }
 
+function PairShare({ code }: { code: string }) {
+  const { t } = useI18n();
+  const [copied, setCopied] = useState(false);
+  const link = `${window.location.origin}/abbina#code=${encodeURIComponent(code)}`;
+  return (
+    <div className="stack center">
+      <div style={{ background: "#fff", padding: 12, borderRadius: 12, lineHeight: 0 }}>
+        <QRCodeSVG value={link} size={180} />
+      </div>
+      <div className="row">
+        <a className="btn mint" target="_blank" rel="noreferrer"
+          href={`https://wa.me/?text=${encodeURIComponent(`${t("parent.pairShareText")} ${link}`)}`}>{t("parent.pairShare")}</a>
+        <button type="button" onClick={async () => {
+          await navigator.clipboard?.writeText(link).catch(() => undefined); setCopied(true);
+        }}>{copied ? t("parent.pairCopied") : t("parent.pairCopy")}</button>
+      </div>
+    </div>
+  );
+}
+
 function Devices({ onRevoked }: { onRevoked: (id: string) => Promise<boolean> }) {
   const { t, lang } = useI18n();
   const [devices, setDevices] = useState<DeviceRow[]>([]);
@@ -271,9 +292,12 @@ function Devices({ onRevoked }: { onRevoked: (id: string) => Promise<boolean> })
         <button className="mint">{email.trim() ? t("parent.pairSend") : t("parent.pairGen")}</button>
       </form>
       {issued && (
-        <p>{t("parent.pairInfo", { min: 10 })} <b className="chip sun">{issued.code}</b>
-          {issued.emailed && <> · {t("parent.mailSent")}</>}
-          {issued.emailError && <> · {t("parent.mailFailed")} <small className="muted">({issued.emailErrorReason})</small></>}</p>
+        <div className="stack">
+          <p>{t("parent.pairInfo", { min: 60 })} <b className="chip sun">{issued.code}</b>
+            {issued.emailed && <> · {t("parent.mailSent")}</>}
+            {issued.emailError && <> · {t("parent.mailFailed")} <small className="muted">({issued.emailErrorReason})</small></>}</p>
+          <PairShare code={issued.code} />
+        </div>
       )}
       {err && <p className="err">{err}</p>}
       <h3>{t("parent.deviceList")}</h3>
