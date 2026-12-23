@@ -49,10 +49,10 @@ test("Sachfächer: Aufgaben sind vollständig, zweisprachig, deterministisch und
 
 
 test("Fächerliste je Klasse", () => {
-  assert.deepEqual(subjectsForGrade(5), ["math", "english", "nt", "geo"]);
-  assert.deepEqual(subjectsForGrade(6), ["math", "english", "nt", "geo"]);
-  assert.deepEqual(subjectsForGrade(7), ["math", "english", "bio", "geo"]);
-  assert.deepEqual(subjectsForGrade(8), ["math", "english", "bio", "geo"]);
+  assert.deepEqual(subjectsForGrade(5), ["math", "deutsch", "english", "nt", "geo"]);
+  assert.deepEqual(subjectsForGrade(6), ["math", "deutsch", "english", "nt", "geo"]);
+  assert.deepEqual(subjectsForGrade(7), ["math", "deutsch", "english", "bio", "geo"]);
+  assert.deepEqual(subjectsForGrade(8), ["math", "deutsch", "english", "bio", "geo"]);
   for (const g of [1, 2, 3, 4]) assert.deepEqual(subjectsForGrade(g), ["math", "deutsch"]); // + HSU (lib/hsu, scelta separata)
   for (const g of [9, 10, 13]) assert.deepEqual(subjectsForGrade(g), ["math"]);
   assert.equal(subjectOfType("nt5_zelle"), "nt");
