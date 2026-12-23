@@ -210,8 +210,12 @@ input[type=checkbox] { width: 24px; flex: none; }
 .today.little .big-msg { font-size: 1.6rem; text-align: center; }
 .little-fb .bubble { grid-column: 1 / -1; order: 3; font-size: 1.1rem; }
 
+/* Deutsch: testi lunghi e risposte scritte */
+.pic.read-text { font-size: 1.25rem; line-height: 1.55; font-weight: 700; text-align: left; justify-content: flex-start; }
+.opt.big.txt { font-size: 1.35rem; font-weight: 800; min-height: 64px; }
+.opt-grid.wide { grid-template-columns: 1fr; }
 /* Scelta della materia (classi 1–4) */
-.subjects { display: flex; gap: .6rem; margin-bottom: .8rem; }
+.subjects { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: .8rem; }
 .subject { flex: 1; min-height: 52px; font-size: 1.15rem; border-radius: 16px; background: var(--brand-l); box-shadow: 0 4px 0 var(--line); }
 .subject.on { background: var(--brand); color: #fff; }
 .subjects.wrap { flex-wrap: wrap; }
