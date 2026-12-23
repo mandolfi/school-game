@@ -347,7 +347,8 @@ function PinGate({ mode, onDone }: { mode: "verify" | "set"; onDone: (ok: boolea
     if (r.ok) onDone(true); else { setErr(errorText(r.error, t)); setPin(""); }
   }
   return (
-    <form className="card stack" onSubmit={submit} role="dialog" aria-label={t("parent.pinGate.title")}>
+    <div className="pin-overlay">
+    <form className="card stack pin-dialog" onSubmit={submit} role="dialog" aria-modal="true" aria-label={t("parent.pinGate.title")}>
       <h2>🔐 {t("parent.pinGate.title")}</h2>
       <p className="muted">{mode === "set" ? t("parent.pinGate.set") : t("parent.pinGate.verify")}</p>
       <input type="password" inputMode="numeric" pattern="\d{4,8}" minLength={4} maxLength={8} required autoFocus
@@ -358,6 +359,7 @@ function PinGate({ mode, onDone }: { mode: "verify" | "set"; onDone: (ok: boolea
         <button type="button" className="ghost" onClick={() => onDone(false)}>{t("parent.pinGate.cancel")}</button>
       </div>
     </form>
+    </div>
   );
 }
 

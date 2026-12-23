@@ -184,3 +184,7 @@ input[type=checkbox] { width: 24px; flex: none; }
 .langswitch button { background: transparent; color: var(--brand-d); border: 0; border-radius: 0; box-shadow: none; padding: .3rem .7rem; font-weight: 800; font-size: .85rem; min-height: 0; min-width: 2.6rem; }
 .langswitch button.on { background: var(--brand); color: #fff; }
 .player-actions { display: flex; flex-direction: column; align-items: flex-end; gap: .4rem; margin-left: auto; }
+
+/* PIN prompt: centered over the page so it is always visible (it used to render below the fold) */
+.pin-overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1rem; background: rgba(30, 20, 70, .55); }
+.pin-dialog { width: min(26rem, 100%); margin: 0; }
