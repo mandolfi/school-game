@@ -2,6 +2,7 @@ import { generateAtLevel, type ExerciseLevel, type GenExercise } from "./math5/e
 import { ALL_DEFS } from "./math5/gen/index.ts";
 import { seededRng } from "./math5/math.ts";
 import { isPrimaryGrade } from "./grade1/index.ts";
+import { gym68DefsForGrade } from "./gym68/index.ts";
 import { primaryDefs } from "./primary/index.ts";
 
 export interface Picked { ex: GenExercise; seed: number; level: ExerciseLevel }
@@ -12,7 +13,7 @@ export interface Picked { ex: GenExercise; seed: number; level: ExerciseLevel }
  */
 export function pickExercise(level: ExerciseLevel, random: () => number = Math.random, grade = 5): Picked {
   const lvl = Math.min(Math.max(level, 1), 3) as ExerciseLevel;
-  const defs = isPrimaryGrade(grade) ? primaryDefs(grade) : ALL_DEFS.filter((d) => !d.boss);
+  const defs = isPrimaryGrade(grade) ? primaryDefs(grade) : gym68DefsForGrade(grade) ?? ALL_DEFS.filter((d) => !d.boss);
   for (let i = 0; i < 200; i++) {
     const def = defs[Math.floor(random() * defs.length)];
     const seed = Math.floor(random() * 2 ** 31);
