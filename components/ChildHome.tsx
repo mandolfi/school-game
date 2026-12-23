@@ -43,8 +43,8 @@ export default function ChildHome() {
   const started = useRef(0);
   const touched = useRef(false); // i browser leggono ad alta voce solo dopo un primo tocco
   const grade = useRef(5);
-  const subject = useRef<SubjectId>("math");
-  const [subj, setSubj] = useState<SubjectId>("math");
+  const [subject, setSubject] = useState<SubjectId | "hsu">("math");
+  const subjectRef = useRef<SubjectId | "hsu">("math");
 
   const refresh = useCallback(async () => {
     const d = await api<Dash>("/api/child/dashboard");
@@ -52,7 +52,7 @@ export default function ChildHome() {
     if (d.ok) setDash(d.data);
   }, []);
   const next = useCallback((lv: ExerciseLevel) => {
-    setCur(pickExercise(lv, Math.random, grade.current, subject.current)); setChosen(null); setInput(""); setFb(null); setErr(null); started.current = Date.now();
+    setCur(pickExercise(lv, Math.random, grade.current, subjectRef.current)); setChosen(null); setInput(""); setFb(null); setErr(null); started.current = Date.now();
   }, []);
 
   useEffect(() => {
@@ -69,6 +69,7 @@ export default function ChildHome() {
   }, [refresh, next]);
 
   const little = !!me && isPrimaryGrade(me.grade);
+  function chooseSubject(sub: SubjectId | "hsu") { subjectRef.current = sub; setSubject(sub); setLevel(1); setStreak(0); next(1); }
   const say = useCallback((text: string) => speak(text, lang), [lang]);
 
   useEffect(() => {
@@ -106,11 +107,6 @@ export default function ChildHome() {
     if (Number.isFinite(n)) void submit(n); else setErr(t("kid.needNumber"));
   }
 
-  function chooseSubject(s: SubjectId) {
-    if (s === subject.current || busy) return;
-    subject.current = s; setSubj(s); setLevel(1); setStreak(0); next(1);
-  }
-
   if (!me || !dash || !cur) return <div className="center"><Mascot mood="think" size={110} /><p className="muted">{t("common.loading")}</p></div>;
   const td = dash.today;
   const tr = t;
@@ -119,7 +115,6 @@ export default function ChildHome() {
   const lvlPct = dash.nextAt ? Math.min(100, (dash.totalXp / dash.nextAt) * 100) : 100;
   const ex = cur.ex;
   const opts = ex.optionsL ? ex.optionsL.map((o) => o[lang]) : ex.options;
-  const subjects = subjectsForGrade(me.grade);
   const mood = fb ? (fb.correct ? "cheer" : "oops") : "happy";
 
   return (
@@ -137,14 +132,14 @@ export default function ChildHome() {
         </div>
       </div>
 
-      {subjects.length > 1 && (
-        <nav className="subject-bar" aria-label={t("kid.subject.aria")}>
-          {subjects.map((s) => (
-            <button key={s} className={`chip ${subj === s ? "sun" : ""}`} aria-pressed={subj === s} onClick={() => chooseSubject(s)}>
-              {t(`kid.subject.${s}` as MessageKey)}
+      {!little && subjectsForGrade(me.grade).length > 1 && (
+        <div className="subjects wrap" role="tablist" aria-label={t("kid.subject.aria")}>
+          {subjectsForGrade(me.grade).map((sub) => (
+            <button key={sub} role="tab" aria-selected={subject === sub} className={`subject ${subject === sub ? "on" : ""}`} onClick={() => chooseSubject(sub)}>
+              {t(`kid.subject.${sub}` as MessageKey)}
             </button>
           ))}
-        </nav>
+        </div>
       )}
 
       {little ? (
@@ -154,6 +149,13 @@ export default function ChildHome() {
             <p className="big-msg">{unlocked ? `🎮 ${td.playMinutes} min` : `⭐ ${fmt(td.xp)} / ${td.rule.thresholdXp}`}</p>
           </section>
           <section className="card quest little">
+            <div className="subjects" role="tablist">
+              {(["math", "hsu"] as const).map((sub) => (
+                <button key={sub} role="tab" aria-selected={subject === sub} className={`subject ${subject === sub ? "on" : ""}`} onClick={() => chooseSubject(sub)}>
+                  {t(sub === "math" ? "kid.subject.math" : "kid.subject.hsu")}
+                </button>
+              ))}
+            </div>
             <div className="quest-head">
               <Mascot mood={mood} size={88} />
               <p className="bubble">{ex.prompt[lang]}</p>
