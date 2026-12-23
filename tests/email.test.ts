@@ -30,3 +30,25 @@ test("EMAIL_FROM: accepts both Resend formats, tolerates pasted quotes, rejects 
   assert.ok(!FROM_RE.test("School Game <noreply@x>"));
   assert.ok(!FROM_RE.test("noreply"));
 });
+
+import { emailConfigured } from "../lib/email.ts";
+
+test("emailConfigured: Gmail pair or Resend pair, never half of one", () => {
+  const keys = ["GMAIL_USER", "GMAIL_APP_PASSWORD", "RESEND_API_KEY", "EMAIL_FROM"] as const;
+  const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  try {
+    for (const k of keys) delete process.env[k];
+    assert.equal(emailConfigured(), false);
+    process.env.GMAIL_USER = "a@gmail.com";
+    assert.equal(emailConfigured(), false);
+    process.env.GMAIL_APP_PASSWORD = "abcd efgh ijkl mnop";
+    assert.equal(emailConfigured(), true);
+    delete process.env.GMAIL_USER; delete process.env.GMAIL_APP_PASSWORD;
+    process.env.RESEND_API_KEY = "re_x";
+    assert.equal(emailConfigured(), false);
+    process.env.EMAIL_FROM = "a@b.co";
+    assert.equal(emailConfigured(), true);
+  } finally {
+    for (const k of keys) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; }
+  }
+});

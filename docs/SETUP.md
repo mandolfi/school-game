@@ -62,13 +62,17 @@ Per provare come «bambino sul tablet» usa un secondo browser/profilo (o una fi
 
 ## 4b. Email opzionale (link per bambino e per l'altro genitore)
 
-Senza queste variabili tutto funziona con i codici a schermo. Per mandare i link via email serve un servizio di invio:
+Senza queste variabili tutto funziona con i codici a schermo. Per mandare i link via email ci sono due strade (vince la prima configurata).
 
-1. Crea un account su <https://resend.com> (gratis) → **Domains** → aggiungi e verifica un tuo dominio (record DNS) → **API Keys** → *Create API Key* con permesso **Sending access**.
-2. Su Vercel → Settings → Environment Variables (Production e Preview) aggiungi:
-   - `RESEND_API_KEY` = la chiave (`re_…`)
-   - `EMAIL_FROM` = `School Game <noreply@tuo-dominio>`
-   - (facoltativa) `APP_URL` = l'indirizzo pubblico dell'app
+**A. Gmail (senza dominio).** L'email parte dal tuo Gmail ma si presenta come «School Game».
+1. Account Google → Sicurezza → attiva la **verifica in due passaggi**.
+2. Vai su <https://myaccount.google.com/apppasswords>, crea una «password per le app» di nome *School Game* e copia i 16 caratteri.
+3. Su Vercel → Settings → Environment Variables (Production e Preview) aggiungi `GMAIL_USER` (il tuo indirizzo Gmail) e `GMAIL_APP_PASSWORD` (la password per le app). Facoltativa: `GMAIL_FROM_NAME`.
+4. **Redeploy**.
+
+**B. Resend (serve un dominio verificato).**
+1. Crea un account su <https://resend.com> → **Domains** → aggiungi e verifica un tuo dominio → **API Keys** con permesso **Sending access**.
+2. Su Vercel aggiungi `RESEND_API_KEY` (`re_…`) e `EMAIL_FROM` = `School Game <noreply@tuo-dominio>`; facoltativa `APP_URL`.
 3. **Redeploy**.
 
 Privacy: l'indirizzo del bambino serve solo a spedire quel messaggio. Non viene salvato né scritto nei log; il registro conserva solo «email inviata» (senza indirizzo) per il limite di 5 invii all'ora per famiglia. L'email contiene solo il link monouso. Serve la spunta di consenso del genitore.
