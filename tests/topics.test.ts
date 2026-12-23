@@ -21,7 +21,7 @@ test("every class has topics and each one yields a showable exercise", () => {
     assert.ok(topics.length > 0, `grade ${g}`);
     for (const tp of topics) {
       assert.ok(tp.name.de && tp.name.it, tp.type);
-      const ex = pickExercise(1, Math.random, g, "math", tp.type).ex;
+      const ex = pickExercise(1, Math.random, g, "math", true, tp.type).ex;
       assert.equal(ex.type, tp.type);
       assert.ok(ex.solution.length > 0);
     }
@@ -30,7 +30,7 @@ test("every class has topics and each one yields a showable exercise", () => {
 });
 
 test("pickExercise with an unknown topic falls back to all topics", () => {
-  const p = pickExercise(1, Math.random, 5, "math", "does_not_exist");
+  const p = pickExercise(1, Math.random, 5, "math", true, "does_not_exist");
   assert.ok(findTopic(5, p.ex.type));
 });
 

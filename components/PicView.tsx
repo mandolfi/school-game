@@ -13,7 +13,7 @@ function Dots({ emoji, n, crossed = 0 }: { emoji: string; n: number; crossed?: n
 
 export default function PicView({ pic }: { pic: Pic }) {
   if (pic.kind === "count") return <div className="pic"><Dots emoji={pic.emoji} n={pic.n} /></div>;
-  if (pic.kind === "big") return <div className="pic big-text" aria-hidden>{pic.text}</div>;
+  if (pic.kind === "big") return <div className={`pic ${pic.text.length > 28 ? "read-text" : "big-text"}`} aria-hidden>{pic.text}</div>;
   return (
     <div className="pic sum" aria-hidden>
       {pic.op === "+" ? (

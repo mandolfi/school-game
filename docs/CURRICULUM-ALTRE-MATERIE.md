@@ -70,6 +70,8 @@ Fonti: [5](https://www.lehrplanplus.bayern.de/fachlehrplan/gymnasium/5/englisch)
 Classe 5: vita quotidiana nel Regno Unito (famiglia, scuola, casa, cibo, feste, acquisti); geografia di GB, Irlanda, USA/Canada; Londra, Washington D.C., New York; **present simple/progressive, simple past, modal verbs, pronomi**; falsi amici; pronuncia.
 Competenze: Hör-/Hörsehverstehen, Leseverstehen, Sprechen, Schreiben, Sprachmittlung, Wortschatz/Grammatik, Aussprache, interkulturelle Kompetenz.
 
+**Stato app (classi 5–8):** esercizi in `lib/english` (vocabolario per temi, grammatica, ascolto con 🔊, lettura; 3 livelli). Gli argomenti di grammatica per 6–8 (will-future 6; present perfect, if-clause tipo 1, gerundio/infinito, relative 7; passivo, if-clause tipo 2, Wortbildung 8) sono un'assunzione da confrontare con il LehrplanPLUS. Sprechen, Schreiben libero e Sprachmittlung non sono automatici (→ «missioni offline»).
+
 ### 3.3 Natur und Technik (5–6) e Biologie (dalla 7)
 
 Fonti: [NT 5](https://www.lehrplanplus.bayern.de/fachlehrplan/gymnasium/5/nt_gym), [NT 6](https://www.lehrplanplus.bayern.de/fachlehrplan/gymnasium/6/nt_gym). Biologie 7+: **da verificare** (la pagina per classe non era raggiungibile).

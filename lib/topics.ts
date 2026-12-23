@@ -52,7 +52,7 @@ export function topicsFor(grade: number, subject: Subject = "math"): Topic[] {
 
 /** L'argomento (di qualunque materia) della classe, oppure undefined. */
 export function findTopic(grade: number, type: string): Topic | undefined {
-  const subjects: Subject[] = isPrimaryGrade(grade) ? ["math", "hsu"] : subjectsForGrade(grade);
+  const subjects: Subject[] = [...subjectsForGrade(grade), ...(isPrimaryGrade(grade) ? ["hsu" as const] : [])];
   for (const s of subjects) {
     const t = topicsFor(grade, s).find((x) => x.type === type);
     if (t) return t;

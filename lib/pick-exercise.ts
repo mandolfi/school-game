@@ -8,9 +8,10 @@ export interface Picked { ex: GenExercise; seed: number; level: ExerciseLevel }
  * Picks a random exercise the UI can show and the server can grade: no visuals
  * (not ported yet), no interactive types, no Boss. `random` is injectable for tests.
  */
-export function pickExercise(level: ExerciseLevel, random: () => number = Math.random, grade = 5, subject: Subject = "math", type?: string): Picked {
+export function pickExercise(level: ExerciseLevel, random: () => number = Math.random, grade = 5, subject: Subject = "math", canListen = true, type?: string): Picked {
   const lvl = Math.min(Math.max(level, 1), 3) as ExerciseLevel;
-  const all = defsFor(grade, subject);
+  // senza sintesi vocale gli esercizi di ascolto (English) non si possono fare: si saltano
+  const all = defsFor(grade, subject).filter((d) => canListen || !d.type.includes("_listen_"));
   // Con un argomento scelto si esercita solo quello (se non esiste nella classe: tutti).
   const only = type ? all.filter((d) => d.type === type) : [];
   const defs = only.length ? only : all;
