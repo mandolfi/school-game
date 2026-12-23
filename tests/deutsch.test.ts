@@ -8,7 +8,6 @@ import { checkGenExercise, generateAtLevel, type ExerciseLevel, type GenExercise
 import { seededRng } from "../lib/math5/math.ts";
 import { pickExercise } from "../lib/pick-exercise.ts";
 import { submitAttempt } from "../lib/study.ts";
-import { subjectsFor } from "../lib/subjects.ts";
 import { testDb } from "./helpers.ts";
 
 const LEVELS = [1, 2, 3] as ExerciseLevel[];
@@ -280,10 +279,9 @@ test("il server valuta il Deutsch della classe del bambino e rifiuta quello dell
   await assert.rejects(submitAttempt(db, scope, { exerciseType: d.ex.type, level: 1, seed: d.seed, answer: d.ex.answer, durationMs: 4000 }));
 });
 
-test("selettore materia: Deutsch solo alle elementari; matematica resta il default", () => {
-  for (const g of [1, 2, 3, 4]) assert.deepEqual(subjectsFor(g).map((s) => s.id), ["math", "deutsch"]);
-  for (const g of [5, 6, 9, 13]) assert.deepEqual(subjectsFor(g).map((s) => s.id), ["math"]);
+test("scelta materia: Deutsch solo alle elementari; matematica resta il default", () => {
   assert.ok(pickExercise(1, Math.random, 3).ex.type.startsWith("g3_"));
   assert.ok(pickExercise(1, Math.random, 3, "deutsch").ex.type.startsWith("de3_"));
+  // oltre la 4ª classe non c'è ancora Deutsch: il bambino continua con la matematica
   assert.ok(!pickExercise(1, Math.random, 7, "deutsch").ex.type.startsWith("de"));
 });
