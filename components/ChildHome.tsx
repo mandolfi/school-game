@@ -15,6 +15,7 @@ import PicView from "@/components/PicView";
 import { isPrimaryGrade } from "@/lib/grade1";
 import { pickExercise, type Picked } from "@/lib/pick-exercise";
 import { speak, speechSupported, stopSpeaking } from "@/lib/speech";
+import { subjectsForGrade, type SubjectId } from "@/lib/subjects";
 
 interface Goal { id: string; label: string; reward: string; targetXp: number; xp: number; achieved: boolean; period: string }
 interface Dash {
@@ -42,8 +43,8 @@ export default function ChildHome() {
   const started = useRef(0);
   const touched = useRef(false); // i browser leggono ad alta voce solo dopo un primo tocco
   const grade = useRef(5);
-  const [subject, setSubject] = useState<"math" | "hsu">("math");
-  const subjectRef = useRef<"math" | "hsu">("math");
+  const [subject, setSubject] = useState<SubjectId | "hsu">("math");
+  const subjectRef = useRef<SubjectId | "hsu">("math");
 
   const refresh = useCallback(async () => {
     const d = await api<Dash>("/api/child/dashboard");
@@ -68,7 +69,7 @@ export default function ChildHome() {
   }, [refresh, next]);
 
   const little = !!me && isPrimaryGrade(me.grade);
-  function chooseSubject(sub: "math" | "hsu") { subjectRef.current = sub; setSubject(sub); setLevel(1); setStreak(0); next(1); }
+  function chooseSubject(sub: SubjectId | "hsu") { subjectRef.current = sub; setSubject(sub); setLevel(1); setStreak(0); next(1); }
   const say = useCallback((text: string) => speak(text, lang), [lang]);
 
   useEffect(() => {
@@ -130,6 +131,16 @@ export default function ChildHome() {
           <button className="ghost small" onClick={async () => { await api("/api/child/login", "DELETE"); window.location.assign("/bambino"); }}>{t("kid.switchUser")}</button>
         </div>
       </div>
+
+      {!little && subjectsForGrade(me.grade).length > 1 && (
+        <div className="subjects wrap" role="tablist" aria-label={t("kid.subject.aria")}>
+          {subjectsForGrade(me.grade).map((sub) => (
+            <button key={sub} role="tab" aria-selected={subject === sub} className={`subject ${subject === sub ? "on" : ""}`} onClick={() => chooseSubject(sub)}>
+              {t(`kid.subject.${sub}` as MessageKey)}
+            </button>
+          ))}
+        </div>
+      )}
 
       {little ? (
         <>

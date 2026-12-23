@@ -214,3 +214,5 @@ input[type=checkbox] { width: 24px; flex: none; }
 .subjects { display: flex; gap: .6rem; margin-bottom: .8rem; }
 .subject { flex: 1; min-height: 52px; font-size: 1.15rem; border-radius: 16px; background: var(--brand-l); box-shadow: 0 4px 0 var(--line); }
 .subject.on { background: var(--brand); color: #fff; }
+.subjects.wrap { flex-wrap: wrap; }
+.subjects.wrap .subject { flex: 1 1 140px; font-size: 1rem; min-height: 46px; }
