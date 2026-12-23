@@ -220,3 +220,11 @@ input[type=checkbox] { width: 24px; flex: none; }
 .subject.on { background: var(--brand); color: #fff; }
 .subjects.wrap { flex-wrap: wrap; }
 .subjects.wrap .subject { flex: 1 1 140px; font-size: 1rem; min-height: 46px; }
+
+/* Argomenti, esempio svolto e «Rinforza» */
+[hidden] { display: none !important; }
+.topicbar .row, .example .row { display: flex; gap: .6rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.topicbar .tip { margin-bottom: .6rem; display: flex; gap: .6rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.topic-list { display: flex; flex-direction: column; gap: .5rem; max-height: 55vh; overflow-y: auto; margin: .8rem 0; }
+.topic { text-align: left; min-height: 48px; background: var(--brand-l); border-radius: 14px; }
+.steps { margin: .6rem 0 .8rem 1.2rem; padding: 0; display: grid; gap: .4rem; }

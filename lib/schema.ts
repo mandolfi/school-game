@@ -140,6 +140,14 @@ export const SCHEMA: string[] = [
     delivered_at timestamptz,
     archived_at timestamptz
   )`,
+  // «Rinforza»: argomento che il genitore consiglia al bambino (uno per bambino).
+  `CREATE TABLE IF NOT EXISTS mt_focus (
+    child_id      uuid PRIMARY KEY REFERENCES mt_children(id) ON DELETE CASCADE,
+    family_id     uuid NOT NULL REFERENCES mt_families(id) ON DELETE CASCADE,
+    exercise_type text NOT NULL,
+    created_by    text NOT NULL,
+    created_at    timestamptz NOT NULL DEFAULT now()
+  )`,
 ];
 
 const readyFor = new WeakMap<Db, Promise<void>>();

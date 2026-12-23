@@ -14,13 +14,14 @@ import { parseGermanNumber } from "@/lib/math5/math";
 import PicView from "@/components/PicView";
 import { isPrimaryGrade } from "@/lib/grade1";
 import { pickExercise, type Picked } from "@/lib/pick-exercise";
+import { findTopic, topicsFor, type Subject } from "@/lib/topics";
 import { speak, speechSupported, stopSpeaking } from "@/lib/speech";
 import { subjectsForGrade, type SubjectId } from "@/lib/subjects";
 
 interface Goal { id: string; label: string; reward: string; targetXp: number; xp: number; achieved: boolean; period: string }
 interface Dash {
   today: { xp: number; playMinutes: number; xpToThreshold: number; rule: { thresholdXp: number; basePlayMin: number } };
-  goals: Goal[]; totalXp: number; level: number; nextAt: number | null;
+  goals: Goal[]; focus: { type: string; name: Record<string, string>; correct: number; target: number; done: boolean } | null; totalXp: number; level: number; nextAt: number | null;
 }
 interface Feedback { correct: boolean; xp: number; reason: string }
 
@@ -43,8 +44,13 @@ export default function ChildHome() {
   const started = useRef(0);
   const touched = useRef(false); // i browser leggono ad alta voce solo dopo un primo tocco
   const grade = useRef(5);
-  const [subject, setSubject] = useState<SubjectId | "hsu">("math");
-  const subjectRef = useRef<SubjectId | "hsu">("math");
+  const [subject, setSubject] = useState<Subject>("math");
+  const subjectRef = useRef<Subject>("math");
+  const [topic, setTopic] = useState<{ type: string; name: Record<string, string> } | null>(null);
+  const topicRef = useRef<string | undefined>(undefined);
+  const [picker, setPicker] = useState(false);
+  const [filter, setFilter] = useState("");
+  const [example, setExample] = useState<Picked | null>(null);
 
   const refresh = useCallback(async () => {
     const d = await api<Dash>("/api/child/dashboard");
@@ -52,7 +58,7 @@ export default function ChildHome() {
     if (d.ok) setDash(d.data);
   }, []);
   const next = useCallback((lv: ExerciseLevel) => {
-    setCur(pickExercise(lv, Math.random, grade.current, subjectRef.current, speechSupported())); setChosen(null); setInput(""); setFb(null); setErr(null); started.current = Date.now();
+    setCur(pickExercise(lv, Math.random, grade.current, subjectRef.current, speechSupported(), topicRef.current)); setChosen(null); setInput(""); setFb(null); setErr(null); started.current = Date.now();
   }, []);
 
   useEffect(() => {
@@ -69,7 +75,17 @@ export default function ChildHome() {
   }, [refresh, next]);
 
   const little = !!me && isPrimaryGrade(me.grade);
-  function chooseSubject(sub: SubjectId | "hsu") { subjectRef.current = sub; setSubject(sub); setLevel(1); setStreak(0); next(1); }
+  function chooseSubject(sub: Subject) { subjectRef.current = sub; topicRef.current = undefined; setTopic(null); setPicker(false); setExample(null); setSubject(sub); setLevel(1); setStreak(0); next(1); }
+  /** Allenamento su un solo argomento: prima un esempio svolto, poi gli esercizi. */
+  function startTopic(type: string, name: Record<string, string>, sub: Subject) {
+    subjectRef.current = sub; setSubject(sub);
+    topicRef.current = type; setTopic({ type, name });
+    setPicker(false); setFilter(""); setLevel(1); setStreak(0);
+    setExample(pickExercise(1, Math.random, grade.current, sub, speechSupported(), type));
+    next(1);
+  }
+  function endTopic() { topicRef.current = undefined; setTopic(null); setExample(null); setPicker(false); setLevel(1); setStreak(0); next(1); }
+  const topicList = topicsFor(grade.current, subject).filter((x) => (speechSupported() || !x.type.includes("_listen_")) && (!filter.trim() || x.name[lang].toLowerCase().includes(filter.trim().toLowerCase())));
   // Gli esercizi di Deutsch sono sempre letti con la voce tedesca.
   const say = useCallback((text: string) => speak(text, subject === "deutsch" ? "de" : lang), [lang, subject]);
 
@@ -118,6 +134,53 @@ export default function ChildHome() {
   const opts = ex.optionsL ? ex.optionsL.map((o) => o[lang]) : ex.options;
   const mood = fb ? (fb.correct ? "cheer" : "oops") : "happy";
 
+  const subjectOf = (type: string): Subject => findTopic(grade.current, type)?.subject ?? "math";
+  const topicBar = !picker && !example && (
+    <section className="card topicbar">
+      {dash.focus && !topic && (
+        <div className="tip">
+          <p><b>{t("kid.parentTip", { name: dash.focus.name[lang] })}</b>{" "}
+            <span className="muted">{dash.focus.done ? t("kid.focusDone") : t("kid.focusProgress", { n: dash.focus.correct, m: dash.focus.target })}</span></p>
+          <button className="mint" onClick={() => startTopic(dash.focus!.type, dash.focus!.name, subjectOf(dash.focus!.type))}>{t("kid.practiceThis")}</button>
+        </div>
+      )}
+      <div className="row">
+        {topic ? (
+          <>
+            <b>{t("kid.topicNow", { name: topic.name[lang] })}</b>
+            <button className="ghost small" onClick={endTopic}>{t("kid.allTopics")}</button>
+          </>
+        ) : (
+          <button className="ghost" onClick={() => setPicker(true)}>{t("kid.topics")}</button>
+        )}
+      </div>
+    </section>
+  );
+  const topicPanel = picker ? (
+    <section className="card topics">
+      <h2>{t("kid.topicsTitle")}</h2>
+      <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("kid.topicsSearch")} aria-label={t("kid.topicsSearch")} />
+      <div className="topic-list">
+        {topicList.length === 0 && <p className="muted">{t("kid.topicsNone")}</p>}
+        {topicList.map((x) => (
+          <button key={x.type} className="topic" onClick={() => startTopic(x.type, x.name, subject)}>{x.name[lang]}</button>
+        ))}
+      </div>
+      <button className="ghost small" onClick={() => { setPicker(false); setFilter(""); }}>{t("kid.allTopics")}</button>
+    </section>
+  ) : example ? (
+    <section className="card topics example">
+      <h2>{t("kid.exampleTitle")}{topic ? `: ${topic.name[lang]}` : ""}</h2>
+      <p className="bubble">{example.ex.prompt[lang]}</p>
+      {example.ex.pic && <PicView pic={example.ex.pic} />}
+      <ol className="steps">{example.ex.solution.map((st, i) => <li key={i}>{st[lang]}</li>)}</ol>
+      <div className="row">
+        {speechSupported() && <button className="speaker" aria-label={t("kid.listen")} onClick={() => { touched.current = true; say([example.ex.prompt[lang], ...example.ex.solution.map((st) => st[lang])].join(". ")); }}>🔊</button>}
+        <button className="mint" onClick={() => { stopSpeaking(); setExample(null); started.current = Date.now(); }}>{t("kid.exampleTry")}</button>
+      </div>
+    </section>
+  ) : null;
+
   return (
     <>
       <div className="player">
@@ -143,13 +206,15 @@ export default function ChildHome() {
         </div>
       )}
 
+      {topicPanel}
+      {topicBar}
       {little ? (
         <>
           <section className={`card today little ${unlocked ? "unlocked" : ""}`}>
             <XpBar pct={pct} big label={t("kid.todayXp")} />
             <p className="big-msg">{unlocked ? `🎮 ${td.playMinutes} min` : `⭐ ${fmt(td.xp)} / ${td.rule.thresholdXp}`}</p>
           </section>
-          <section className="card quest little">
+          <section hidden={picker || !!example} className="card quest little">
             <div className="subjects" role="tablist">
               {[...subjectsForGrade(me.grade), "hsu" as const].map((sub) => (
                 <button key={sub} role="tab" aria-selected={subject === sub} className={`subject ${subject === sub ? "on" : ""}`} onClick={() => chooseSubject(sub)}>
@@ -196,7 +261,7 @@ export default function ChildHome() {
         <p className="sub">{tr("kid.earnedToday", { xp: fmt(td.xp) })}</p>
       </section>
 
-      <section className="card quest">
+      <section hidden={picker || !!example} className="card quest">
         <div className="quest-head">
           <Mascot mood={mood} size={96} />
           <p className="bubble">{ex.prompt[lang]}</p>
@@ -221,6 +286,12 @@ export default function ChildHome() {
             </div>
             {fb.correct && fb.reason !== "ok" && <p>{REASONS.includes(fb.reason) ? t(`kid.reason.${fb.reason}` as MessageKey) : ""}</p>}
             {!fb.correct && <p>{t("kid.hint", { hint: ex.hint[lang] })}</p>}
+            {!fb.correct && ex.solution.length > 0 && (
+              <>
+                <p><b>{t("kid.explain")}</b></p>
+                <ol className="steps">{ex.solution.map((st, i) => <li key={i}>{st[lang]}</li>)}</ol>
+              </>
+            )}
             <button className={fb.correct ? "mint" : ""} onClick={() => next(level)}>{t("kid.next")}</button>
           </div>
         )}
