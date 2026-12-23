@@ -13,9 +13,9 @@ import type { ExerciseLevel } from "@/lib/math5/exercise-types";
 import { parseGermanNumber } from "@/lib/math5/math";
 import PicView from "@/components/PicView";
 import { isPrimaryGrade } from "@/lib/grade1";
-import { pickExercise, type Picked, type Subject } from "@/lib/pick-exercise";
-import { isEnglishGrade } from "@/lib/english";
+import { pickExercise, type Picked } from "@/lib/pick-exercise";
 import { speak, speechSupported, stopSpeaking } from "@/lib/speech";
+import { subjectsForGrade, type SubjectId } from "@/lib/subjects";
 
 interface Goal { id: string; label: string; reward: string; targetXp: number; xp: number; achieved: boolean; period: string }
 interface Dash {
@@ -43,8 +43,8 @@ export default function ChildHome() {
   const started = useRef(0);
   const touched = useRef(false); // i browser leggono ad alta voce solo dopo un primo tocco
   const grade = useRef(5);
-  const [subject, setSubject] = useState<Subject>("math");
-  const subjectRef = useRef<Subject>("math");
+  const [subject, setSubject] = useState<SubjectId | "hsu">("math");
+  const subjectRef = useRef<SubjectId | "hsu">("math");
 
   const refresh = useCallback(async () => {
     const d = await api<Dash>("/api/child/dashboard");
@@ -69,7 +69,7 @@ export default function ChildHome() {
   }, [refresh, next]);
 
   const little = !!me && isPrimaryGrade(me.grade);
-  function chooseSubject(sub: Subject) { subjectRef.current = sub; setSubject(sub); setLevel(1); setStreak(0); next(1); }
+  function chooseSubject(sub: SubjectId | "hsu") { subjectRef.current = sub; setSubject(sub); setLevel(1); setStreak(0); next(1); }
   const say = useCallback((text: string) => speak(text, lang), [lang]);
 
   useEffect(() => {
@@ -132,6 +132,16 @@ export default function ChildHome() {
         </div>
       </div>
 
+      {!little && subjectsForGrade(me.grade).length > 1 && (
+        <div className="subjects wrap" role="tablist" aria-label={t("kid.subject.aria")}>
+          {subjectsForGrade(me.grade).map((sub) => (
+            <button key={sub} role="tab" aria-selected={subject === sub} className={`subject ${subject === sub ? "on" : ""}`} onClick={() => chooseSubject(sub)}>
+              {t(`kid.subject.${sub}` as MessageKey)}
+            </button>
+          ))}
+        </div>
+      )}
+
       {little ? (
         <>
           <section className={`card today little ${unlocked ? "unlocked" : ""}`}>
@@ -184,16 +194,6 @@ export default function ChildHome() {
           : tr("kid.missing", { xp: fmt(td.xpToThreshold), min: td.rule.basePlayMin })}</p>
         <p className="sub">{tr("kid.earnedToday", { xp: fmt(td.xp) })}</p>
       </section>
-
-      {isEnglishGrade(me.grade) && (
-        <div className="subjects" role="tablist">
-          {(["math", "english"] as const).map((sub) => (
-            <button key={sub} role="tab" aria-selected={subject === sub} className={`subject ${subject === sub ? "on" : ""}`} onClick={() => chooseSubject(sub)}>
-              {t(sub === "math" ? "kid.subject.math" : "kid.subject.english")}
-            </button>
-          ))}
-        </div>
-      )}
 
       <section className="card quest">
         <div className="quest-head">
