@@ -15,6 +15,7 @@ import PicView from "@/components/PicView";
 import { isPrimaryGrade } from "@/lib/grade1";
 import { pickExercise, type Picked } from "@/lib/pick-exercise";
 import { speak, speechSupported, stopSpeaking } from "@/lib/speech";
+import { speechLang, subjectsFor } from "@/lib/subjects";
 
 interface Goal { id: string; label: string; reward: string; targetXp: number; xp: number; achieved: boolean; period: string }
 interface Dash {
@@ -42,6 +43,8 @@ export default function ChildHome() {
   const started = useRef(0);
   const touched = useRef(false); // i browser leggono ad alta voce solo dopo un primo tocco
   const grade = useRef(5);
+  const [subject, setSubject] = useState("math");
+  const subjectRef = useRef("math");
 
   const refresh = useCallback(async () => {
     const d = await api<Dash>("/api/child/dashboard");
@@ -49,7 +52,7 @@ export default function ChildHome() {
     if (d.ok) setDash(d.data);
   }, []);
   const next = useCallback((lv: ExerciseLevel) => {
-    setCur(pickExercise(lv, Math.random, grade.current)); setChosen(null); setInput(""); setFb(null); setErr(null); started.current = Date.now();
+    setCur(pickExercise(lv, Math.random, grade.current, subjectRef.current)); setChosen(null); setInput(""); setFb(null); setErr(null); started.current = Date.now();
   }, []);
 
   useEffect(() => {
@@ -66,7 +69,11 @@ export default function ChildHome() {
   }, [refresh, next]);
 
   const little = !!me && isPrimaryGrade(me.grade);
-  const say = useCallback((text: string) => speak(text, lang), [lang]);
+  const say = useCallback((text: string) => speak(text, speechLang(subject, lang)), [lang, subject]);
+  const subjects = me ? subjectsFor(me.grade) : [];
+  function pickSubject(id: string) {
+    subjectRef.current = id; setSubject(id); setLevel(1); setStreak(0); next(1);
+  }
 
   useEffect(() => {
     const on = () => { touched.current = true; };
@@ -89,7 +96,7 @@ export default function ChildHome() {
     setBusy(false);
     if (!r.ok) { setErr(errorText(r.error, t)); return; }
     setFb({ correct: r.data!.correct, xp: r.data!.xpAwarded, reason: r.data!.reason });
-    if (little) say(r.data!.correct ? t("kid.great") : ex0(cur)[lang]);
+    if (little) speak(r.data!.correct ? t("kid.great") : ex0(cur)[lang], lang);
     const s = r.data!.correct ? streak + 1 : 0;
     setStreak(s);
     if (s >= 3 && level < 3) { setLevel((level + 1) as ExerciseLevel); setStreak(0); }
@@ -128,6 +135,16 @@ export default function ChildHome() {
         </div>
       </div>
 
+      {subjects.length > 1 && (
+        <div className="subject-pick" role="tablist">
+          {subjects.map((sj) => (
+            <button key={sj.id} role="tab" aria-selected={subject === sj.id} className={subject === sj.id ? "on" : ""} onClick={() => pickSubject(sj.id)}>
+              <span aria-hidden>{sj.emoji}</span> {sj.label[lang]}
+            </button>
+          ))}
+        </div>
+      )}
+
       {little ? (
         <>
           <section className={`card today little ${unlocked ? "unlocked" : ""}`}>
@@ -143,9 +160,9 @@ export default function ChildHome() {
               )}
             </div>
             {ex.pic && <PicView pic={ex.pic} />}
-            <div className="opt-grid">
+            <div className={`opt-grid ${(opts ?? []).some((o) => o.length > 14) ? "wide" : ""}`}>
               {(opts ?? []).map((o, i) => (
-                <button key={i} className={`opt big ${fb && i === ex.answer ? "right" : ""} ${fb && !fb.correct && i === chosen ? "wrong" : ""}`}
+                <button key={i} className={`opt big ${o.length > 5 && !/\p{Extended_Pictographic}/u.test(o) ? "txt" : ""} ${fb && i === ex.answer ? "right" : ""} ${fb && !fb.correct && i === chosen ? "wrong" : ""}`}
                   disabled={busy || !!fb} onClick={() => submit(i)}>{o}</button>
               ))}
             </div>
