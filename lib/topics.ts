@@ -9,12 +9,15 @@ import { gym68DefsForGrade } from "./gym68/index.ts";
 import { primaryDefs } from "./primary/index.ts";
 import { hsuDefs } from "./hsu/index.ts";
 import { isUpperGrade, upperDefsForGrade } from "./gym9/index.ts";
+import { subjectDefs, subjectsForGrade, type SubjectId } from "./subjects/index.ts";
 
-export type Subject = "math" | "hsu";
+export type Subject = SubjectId | "hsu";
 type Def = ExerciseDef<ExerciseLevel>;
 
 /** Generatori della classe e materia (stessa scelta dell'allenamento libero). */
 export function defsFor(grade: number, subject: Subject = "math"): Def[] {
+  const other = subject === "math" || subject === "hsu" ? [] : subjectDefs(subject, grade);
+  if (other.length) return other;
   return subject === "hsu" && isPrimaryGrade(grade) ? hsuDefs(grade)
     : isPrimaryGrade(grade) ? primaryDefs(grade)
     : isUpperGrade(grade) ? upperDefsForGrade(grade)
@@ -49,7 +52,7 @@ export function topicsFor(grade: number, subject: Subject = "math"): Topic[] {
 
 /** L'argomento (di qualunque materia) della classe, oppure undefined. */
 export function findTopic(grade: number, type: string): Topic | undefined {
-  const subjects: Subject[] = isPrimaryGrade(grade) ? ["math", "hsu"] : ["math"];
+  const subjects: Subject[] = isPrimaryGrade(grade) ? ["math", "hsu"] : subjectsForGrade(grade);
   for (const s of subjects) {
     const t = topicsFor(grade, s).find((x) => x.type === type);
     if (t) return t;

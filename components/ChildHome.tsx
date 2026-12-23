@@ -14,8 +14,9 @@ import { parseGermanNumber } from "@/lib/math5/math";
 import PicView from "@/components/PicView";
 import { isPrimaryGrade } from "@/lib/grade1";
 import { pickExercise, type Picked } from "@/lib/pick-exercise";
-import { topicsFor, type Subject } from "@/lib/topics";
+import { findTopic, topicsFor, type Subject } from "@/lib/topics";
 import { speak, speechSupported, stopSpeaking } from "@/lib/speech";
+import { subjectsForGrade, type SubjectId } from "@/lib/subjects";
 
 interface Goal { id: string; label: string; reward: string; targetXp: number; xp: number; achieved: boolean; period: string }
 interface Dash {
@@ -132,7 +133,7 @@ export default function ChildHome() {
   const opts = ex.optionsL ? ex.optionsL.map((o) => o[lang]) : ex.options;
   const mood = fb ? (fb.correct ? "cheer" : "oops") : "happy";
 
-  const subjectOf = (type: string): Subject => (topicsFor(grade.current, "math").some((x) => x.type === type) ? "math" : "hsu");
+  const subjectOf = (type: string): Subject => findTopic(grade.current, type)?.subject ?? "math";
   const topicBar = !picker && !example && (
     <section className="card topicbar">
       {dash.focus && !topic && (
@@ -193,6 +194,16 @@ export default function ChildHome() {
           <button className="ghost small" onClick={async () => { await api("/api/child/login", "DELETE"); window.location.assign("/bambino"); }}>{t("kid.switchUser")}</button>
         </div>
       </div>
+
+      {!little && subjectsForGrade(me.grade).length > 1 && (
+        <div className="subjects wrap" role="tablist" aria-label={t("kid.subject.aria")}>
+          {subjectsForGrade(me.grade).map((sub) => (
+            <button key={sub} role="tab" aria-selected={subject === sub} className={`subject ${subject === sub ? "on" : ""}`} onClick={() => chooseSubject(sub)}>
+              {t(`kid.subject.${sub}` as MessageKey)}
+            </button>
+          ))}
+        </div>
+      )}
 
       {topicPanel}
       {topicBar}
