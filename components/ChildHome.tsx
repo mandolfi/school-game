@@ -73,10 +73,11 @@ export default function ChildHome() {
     window.addEventListener("pointerdown", on, { once: true });
     return () => { window.removeEventListener("pointerdown", on); stopSpeaking(); };
   }, []);
-  // Per i piccoli la domanda viene letta da sola (dopo il primo tocco) e si può riascoltare col pulsante.
+  // Classi 1–2: la domanda viene letta da sola (dopo il primo tocco); classi 3–4: lettura col pulsante 🔊.
+  const autoRead = !!me && me.grade <= 2;
   useEffect(() => {
-    if (little && cur && touched.current) say((cur.ex.say ?? cur.ex.prompt)[lang]);
-  }, [cur, little, lang, say]);
+    if (little && autoRead && cur && touched.current) say((cur.ex.say ?? cur.ex.prompt)[lang]);
+  }, [cur, little, autoRead, lang, say]);
 
   async function submit(answer: number) {
     if (!cur || busy || fb) return;
@@ -156,6 +157,7 @@ export default function ChildHome() {
                   <span className="sr-only">{fb.correct ? t("kid.great") : t("kid.tryNew")}</span>
                   {fb.correct && fb.xp > 0 && <span className="xp-pop">+{fmt(fb.xp)} ⭐</span>}
                 </div>
+                {!fb.correct && !autoRead && <p className="bubble">{t("kid.hint", { hint: ex.hint[lang] })}</p>}
                 <button className="mint next-big" aria-label={t("kid.next")} onClick={() => next(level)}>➡️</button>
               </div>
             )}

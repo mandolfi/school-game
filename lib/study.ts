@@ -7,7 +7,9 @@ import { FamilyError } from "./family.ts";
 import { diagnoseGen, generateAtLevel, isCorrect, type ExerciseLevel } from "./math5/exercise-types.ts";
 import { findDef } from "./math5/gen/index.ts";
 import { seededRng } from "./math5/math.ts";
-import { findGrade1Def, isPrimaryGrade } from "./grade1/index.ts";
+import { isPrimaryGrade } from "./grade1/index.ts";
+import { findGym68Def } from "./gym68/index.ts";
+import { findPrimaryDef } from "./primary/index.ts";
 import { findUpperDef, isUpperGrade } from "./gym9/index.ts";
 
 export interface ChildScope { childId: string; familyId: string }
@@ -92,9 +94,11 @@ export async function submitAttempt(db: Db, scope: ChildScope, input: AttemptInp
     "SELECT grade FROM mt_children WHERE id = $1 AND family_id = $2 AND archived_at IS NULL",
     [scope.childId, scope.familyId]);
   if (!child[0]) throw new FamilyError("not_found");
-  // Ogni bambino vede solo i contenuti della propria classe (elementari: classe 1; dalla 5ª: Gymnasium).
-  const def = isPrimaryGrade(child[0].grade) ? findGrade1Def(input.exerciseType)
-    : isUpperGrade(child[0].grade) ? findUpperDef(child[0].grade, input.exerciseType) : findDef(input.exerciseType);
+  // Ogni bambino vede solo i contenuti della propria classe (elementari 1–4, Gymnasium 5–13).
+  const grade = child[0].grade;
+  const def = isPrimaryGrade(grade) ? findPrimaryDef(grade, input.exerciseType)
+    : isUpperGrade(grade) ? findUpperDef(grade, input.exerciseType)
+    : findGym68Def(grade, input.exerciseType) ?? (grade >= 6 && grade <= 8 ? undefined : findDef(input.exerciseType));
   if (!def || !Number.isInteger(input.level) || input.level < 1 || input.level > 4) {
     throw new FamilyError("unsupported_exercise");
   }
