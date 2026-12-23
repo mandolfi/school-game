@@ -52,3 +52,26 @@ test("emailConfigured: Gmail pair or Resend pair, never half of one", () => {
     for (const k of keys) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; }
   }
 });
+
+import { buildMime, decryptToken, encryptToken, getMailLink, saveMailLink, deleteMailLink } from "../lib/gmail.ts";
+import { testDb } from "./helpers.ts";
+
+test("Gmail link: token is encrypted at rest and round-trips; MIME is UTF-8 and rejects header injection", async () => {
+  process.env.SESSION_SECRET = "x".repeat(40);
+  const enc = encryptToken("1//refresh-token");
+  assert.ok(!enc.includes("refresh-token"));
+  assert.equal(decryptToken(enc), "1//refresh-token");
+  const db = await testDb();
+  await saveMailLink(db, "u1", "me@gmail.com", "1//rt");
+  assert.equal((await getMailLink(db, "u1"))?.email, "me@gmail.com");
+  const raw = (await db.query<{ refresh_token_enc: string }>("SELECT refresh_token_enc FROM mt_mail_links"))[0].refresh_token_enc;
+  assert.ok(!raw.includes("1//rt"));
+  await deleteMailLink(db, "u1");
+  assert.equal(await getMailLink(db, "u1"), null);
+  const mime = buildMime({ name: "School Game", address: "me@gmail.com" },
+    { to: "k@x.it", subject: "Gerät freischalten", text: "hi", html: "<p>hi</p>" });
+  assert.match(mime, /^From: School Game <me@gmail\.com>/);
+  assert.match(mime, /Subject: =\?UTF-8\?B\?/);
+  assert.throws(() => buildMime({ name: "S", address: "me@gmail.com" },
+    { to: "k@x.it\nBcc: a@b.c", subject: "s", text: "", html: "" }));
+});

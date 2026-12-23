@@ -1,4 +1,5 @@
-import { buildMail, EMAIL_RE, emailConfigured, MailError, sendMail } from "@/lib/email";
+import { buildMail, EMAIL_RE, MailError } from "@/lib/email";
+import { mailAvailable, sendMailAs } from "@/lib/gmail";
 import { auditEmailSent, createInvite, emailBudgetLeft, FamilyError, INVITE_TTL_HOURS } from "@/lib/family";
 import { fail, failFrom, ok, readJson, parentContext, str } from "@/lib/http";
 import { normalizeLang } from "@/lib/i18n/lang";
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
     if (email) {
       if (body.consent !== true) throw new FamilyError("consent_required");
       if (!EMAIL_RE.test(email)) throw new FamilyError("invalid_input");
-      if (!emailConfigured()) return fail("not_configured");
+      if (!(await mailAvailable(ctx.db, ctx.user.userId))) return fail("not_configured");
       if ((await emailBudgetLeft(ctx.db, ctx.user.userId)) <= 0) throw new FamilyError("rate_limited");
     }
     const { code, expiresAt } = await createInvite(ctx.db, ctx.user.userId);
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
     if (email) {
       const link = `${appOrigin(request)}/genitore#invito=${encodeURIComponent(code)}`;
       try {
-        await sendMail(buildMail("parent", normalizeLang(str(body.lang)), email, link,
+        await sendMailAs(ctx.db, ctx.user.userId, buildMail("parent", normalizeLang(str(body.lang)), email, link,
           { min: 0, hours: INVITE_TTL_HOURS }));
         await auditEmailSent(ctx.db, ctx.user.userId, "parent_invite");
         emailed = true;
