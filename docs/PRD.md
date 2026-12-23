@@ -175,6 +175,18 @@ Priorità: **P0** = MVP, **P1** = subito dopo, **P2** = più avanti.
 Scelte di fondo:
 - **I bambini non hanno email, né password, né account Neon Auth personale.** Sono profili della famiglia, accessibili tramite il dispositivo autorizzato e un PIN. Riduce al minimo i dati personali di minori (vedi §9).
 - Il passaggio da modalità bambino a modalità genitore richiede **ri-autenticazione** (PIN genitore o login). Il bambino non deve poter aprire le impostazioni toccando un menu.
+
+### 5.x Autorizzazione dei dispositivi bambino (sicurezza)
+
+Problema risolto: il genitore **non fa mai login sul dispositivo del bambino** (altrimenti la sessione genitore resta lì e il bambino può cambiare regole e sbloccarsi i premi).
+
+- **Abbinamento con codice monouso.** Il genitore, dal *proprio* telefono, genera un codice `XXXX-XXXX` valido **10 minuti**, usabile **una volta**. Il bambino lo inserisce su `/abbina` (o apre il link ricevuto per email). Il dispositivo riceve **solo** un cookie dispositivo (sessione bambino dopo il PIN), 90 giorni, revocabile dal genitore. Codici salvati solo come hash; tentativi errati limitati per client (10 in 15 minuti).
+- **Link via email (opzionale).** Il genitore può inserire l'email del bambino: arriva un link monouso (`/abbina#code=…`, il codice sta nel *fragment*, non nei log né consumabile da scanner di posta). L'indirizzo è un dato personale di un minore: serve la **spunta di consenso del genitore**, è usato **una sola volta** per quel messaggio, **non è salvato né loggato** e non è usato per altro; max 5 email/ora per famiglia. Provider: Resend (`RESEND_API_KEY`, `EMAIL_FROM`).
+- **Altro genitore.** Stessa logica: invito per email con link monouso (48 h) o codice; l'invitato accede con **il proprio account** e diventa genitore (ruolo diverso dai bambini, PIN genitore proprio).
+- **Nessun PIN genitore separato** (decisione di Marco, dic 2026): il telefono del genitore è protetto dalla biometria del dispositivo e il telefono del bambino ha solo la sessione bambino (cookie dispositivo), quindi regole, obiettivi, premi, bambini, dispositivi e inviti richiedono solo la sessione genitore. Le letture della dashboard restano alla sessione genitore.
+- **Blocco dei dispositivi bambino.** Un browser con cookie dispositivo non accede mai all'area genitori (`child_device`): la sessione genitore eventualmente presente viene chiusa e `/abbina` esegue il logout genitore dopo l'abbinamento.
+- **Altre vie verificate:** le API `/api/child/*` usano solo i claim firmati del bambino e non possono scrivere regole, obiettivi, XP bonus o `parent_adjust`; gli XP nascono solo da tentativi validati lato server.
+- **Limite noto:** chi cancella il cookie dispositivo e sa la password del genitore può ancora entrare: la password del genitore non va condivisa.
 - Una famiglia ha **1–4 genitori** e **1–6 bambini** (limiti da confermare).
 
 ### 6.2 Economia XP

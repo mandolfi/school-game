@@ -2,11 +2,11 @@
 
 App gamificata per aiutare i bambini a studiare, dalle elementari al Gymnasium (Baviera). Gli **XP guadagnati studiando diventano la valuta** con cui i bambini si guadagnano tempo di gioco e premi, decisi dai genitori.
 
-> Stato: **fase di progettazione**. Per ora il repository contiene solo la documentazione, nessun codice applicativo.
+> Stato: **Fase 0 in corso**. Scaffolding Next.js, schema famiglia e sessione bambino con PIN (vedi `docs/PRD.md`).
 
 ## Visione
 
-- **Account famiglia**: due genitori e uno o più bambini. I bambini sono profili con PIN, senza email né dati personali.
+- **Account famiglia**: due genitori e uno o più bambini. I bambini sono profili con PIN, senza account: il loro dispositivo si collega con un codice monouso generato dal genitore sul proprio telefono e non riceve mai una sessione genitore. Il telefono del genitore resta protetto dalla biometria del dispositivo: nessun PIN genitore separato.
 - **XP come valuta**: circa 1 XP = 1 minuto di studio attivo. Esempio: 15 minuti di studio sbloccano 45 minuti di gioco, poi 1 minuto di studio vale 1 minuto di gioco. Il credito scade ogni sera.
 - **Dashboard genitori**: XP, tempo di studio, materie, argomenti deboli, premi da consegnare. Qui si impostano regole e obiettivi.
 - **Dashboard bambini**: XP di oggi, obiettivi fissati dai genitori, livello e badge. Nessuna penalità, nessuna classifica.
@@ -29,3 +29,19 @@ Soglie XP, gioco proporzionale sotto i 15 minuti e scadenza serale del credito s
 ## Origine
 
 Parte dall'app [Mathe Teacher](https://github.com/mandolfi/math_teacher), che copre la matematica di 5ª Gymnasium.
+
+## Sviluppo
+
+```bash
+npm install
+cp .env.example .env.local   # DATABASE_URL, Neon Auth, SESSION_SECRET
+npm run dev                  # http://localhost:3200
+npm test                     # test su PGlite in memoria, nessun DB esterno
+npm run typecheck
+```
+
+Per provare l'app online: [docs/SETUP.md](docs/SETUP.md).
+
+## Lingue (DE / IT)
+
+L'interfaccia è bilingue, **tedesco (predefinito)** e italiano. Testi in `lib/i18n/messages.ts` (ogni chiave in entrambe le lingue, verificato da `tests/i18n.test.ts`). La scelta si fa con il selettore DE | IT: è salvata sul dispositivo (cookie `sg_lang`) e, per i bambini, anche sul profilo (`mt_children.lang`). Gli esercizi di matematica leggono i testi `de`/`it` dei generatori.

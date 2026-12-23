@@ -1,0 +1,26 @@
+import { createFamily, getFamily } from "@/lib/family";
+import { failFrom, fail, ok, parentContext, readJson, str } from "@/lib/http";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  const ctx = await parentContext();
+  if ("error" in ctx) return ctx.error;
+  try {
+    return ok({ family: await getFamily(ctx.db, ctx.user.userId) });
+  } catch (err) {
+    return failFrom(err);
+  }
+}
+
+export async function POST(request: Request) {
+  const ctx = await parentContext();
+  if ("error" in ctx) return ctx.error;
+  const body = await readJson(request);
+  if (!body) return fail("invalid_input");
+  try {
+    return ok({ family: await createFamily(ctx.db, ctx.user, str(body.name)) }, 201);
+  } catch (err) {
+    return failFrom(err);
+  }
+}
