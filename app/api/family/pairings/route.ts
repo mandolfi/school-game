@@ -1,4 +1,5 @@
-import { buildMail, EMAIL_RE, emailConfigured, MailError, sendMail } from "@/lib/email";
+import { buildMail, EMAIL_RE, MailError } from "@/lib/email";
+import { mailAvailable, sendMailAs } from "@/lib/gmail";
 import {
   auditEmailSent, createPairing, emailBudgetLeft, FamilyError, PAIRING_TTL_MINUTES,
 } from "@/lib/family";
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
     if (email) {
       if (body.consent !== true) throw new FamilyError("consent_required");
       if (!EMAIL_RE.test(email)) throw new FamilyError("invalid_input");
-      if (!emailConfigured()) return fail("not_configured");
+      if (!(await mailAvailable(ctx.db, ctx.user.userId))) return fail("not_configured");
       if ((await emailBudgetLeft(ctx.db, ctx.user.userId)) <= 0) throw new FamilyError("rate_limited");
     }
     const { code, expiresAt } = await createPairing(ctx.db, ctx.user.userId, str(body.label) || null);
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
     if (email) {
       const link = `${appOrigin(request)}/abbina#code=${encodeURIComponent(code)}`;
       try {
-        await sendMail(buildMail("child", normalizeLang(str(body.lang)), email, link,
+        await sendMailAs(ctx.db, ctx.user.userId, buildMail("child", normalizeLang(str(body.lang)), email, link,
           { min: PAIRING_TTL_MINUTES, hours: 0 }));
         await auditEmailSent(ctx.db, ctx.user.userId, "child_link");
         emailed = true;

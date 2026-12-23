@@ -62,7 +62,14 @@ Per provare come «bambino sul tablet» usa un secondo browser/profilo (o una fi
 
 ## 4b. Email opzionale (link per bambino e per l'altro genitore)
 
-Senza queste variabili tutto funziona con i codici a schermo. Per mandare i link via email ci sono due strade (vince la prima configurata).
+Senza queste variabili tutto funziona con i codici a schermo. Il modo più semplice (come in nesthunt) è **collegare il tuo Gmail con un tocco**: i link partono dal tuo indirizzo e viene chiesto solo il permesso di *inviare* (mai di leggere).
+
+**0. Collega il tuo Gmail (consigliato).**
+1. Riusa lo stesso client Google di nesthunt: su Vercel, nel progetto school-game, aggiungi `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` con gli stessi valori di nesthunt.
+2. Nella console Google (<https://console.cloud.google.com/apis/credentials>) apri quel client OAuth e aggiungi tra gli **URI di reindirizzamento autorizzati**: `https://school-game-prop-tech7.vercel.app/api/google/callback`. Se l'app è in modalità «Test», il tuo Gmail deve essere tra gli utenti di test. Serve anche l'API Gmail attiva (già fatta per nesthunt).
+3. **Redeploy**, poi in `/genitore` il riquadro «Email dal mio Gmail» → **Collega Gmail**.
+
+In alternativa, due strade senza Google OAuth (vince la prima configurata):
 
 **A. Gmail (senza dominio).** L'email parte dal tuo Gmail ma si presenta come «School Game».
 1. Account Google → Sicurezza → attiva la **verifica in due passaggi**.

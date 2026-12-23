@@ -89,6 +89,7 @@ export default function ParentApp() {
 
       <AddGoal kids={dash.map((d) => d.child)} onAdd={(b) => run(() => api("/api/family/goals", "POST", b), "parent.ok.goalCreated")} />
       <AddChild onAdd={(b) => run(() => api("/api/family/children", "POST", b), "parent.ok.childAdded")} />
+      <MailLink />
       <Devices onRevoked={(id) => run(() => api(`/api/family/devices/${id}`, "DELETE"), "parent.ok.deviceRevoked")} />
       <Invite />
       {rule && <RuleEditor rule={rule} onSave={(r) => run(() => api("/api/family/rule", "PUT", r), "parent.ok.ruleSaved")} />}
@@ -281,6 +282,45 @@ function Devices({ onRevoked }: { onRevoked: (id: string) => Promise<boolean> })
           <li key={d.id} className="row">{d.label || t("parent.deviceUnnamed")} · {new Date(d.created_at).toLocaleDateString(lang)}{" "}
             <button className="danger small" onClick={async () => { if (await onRevoked(d.id)) void reload(); }}>{t("parent.deviceRevoke")}</button></li>
         ))}</ul>
+      )}
+    </section>
+  );
+}
+
+interface MailState { available: boolean; connected: boolean; email: string | null }
+
+/** One-tap "send e-mails from my Gmail" (Google sign-in, send-only permission). */
+function MailLink() {
+  const { t } = useI18n();
+  const [st, setSt] = useState<MailState | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const r = await api<MailState>("/api/family/mail-link");
+    if (r.ok) setSt(r.data!);
+  }, []);
+  useEffect(() => {
+    void load();
+    const q = new URLSearchParams(window.location.search).get("gmail");
+    if (q) {
+      setFlash(q === "ok" ? t("parent.gmailOk") : q === "denied" ? t("parent.gmailDenied") : t("parent.gmailError"));
+      window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+    }
+  }, [load, t]);
+  if (!st || (!st.available && !st.connected)) return null;
+  return (
+    <section className="card stack">
+      <h2>✉️ {t("parent.gmail")}</h2>
+      {flash && <p className="notice" role="status">{flash}</p>}
+      {st.connected ? (
+        <>
+          <p>{t("parent.gmailOn", { email: st.email ?? "" })}</p>
+          <button className="ghost small" onClick={async () => { await api("/api/family/mail-link", "DELETE"); void load(); }}>{t("parent.gmailOff")}</button>
+        </>
+      ) : (
+        <>
+          <p className="muted">{t("parent.gmailText")}</p>
+          <a className="btn mint" href="/api/google/start">{t("parent.gmailConnect")}</a>
+        </>
       )}
     </section>
   );

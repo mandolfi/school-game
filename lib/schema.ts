@@ -77,6 +77,12 @@ export const SCHEMA: string[] = [
     at          timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS mt_pair_failures_client ON mt_pair_failures (client_hash, at)`,
+  `CREATE TABLE IF NOT EXISTS mt_mail_links (
+    user_id           text PRIMARY KEY,
+    email             text NOT NULL,
+    refresh_token_enc text NOT NULL,
+    created_at        timestamptz NOT NULL DEFAULT now()
+  )`,
   `CREATE TABLE IF NOT EXISTS mt_audit_log (
     id            bigserial PRIMARY KEY,
     family_id     uuid NOT NULL REFERENCES mt_families(id) ON DELETE CASCADE,
