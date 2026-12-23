@@ -70,7 +70,8 @@ export default function ChildHome() {
 
   const little = !!me && isPrimaryGrade(me.grade);
   function chooseSubject(sub: SubjectId | "hsu") { subjectRef.current = sub; setSubject(sub); setLevel(1); setStreak(0); next(1); }
-  const say = useCallback((text: string) => speak(text, lang), [lang]);
+  // Gli esercizi di Deutsch sono sempre letti con la voce tedesca.
+  const say = useCallback((text: string) => speak(text, subject === "deutsch" ? "de" : lang), [lang, subject]);
 
   useEffect(() => {
     const on = () => { touched.current = true; };
@@ -93,7 +94,7 @@ export default function ChildHome() {
     setBusy(false);
     if (!r.ok) { setErr(errorText(r.error, t)); return; }
     setFb({ correct: r.data!.correct, xp: r.data!.xpAwarded, reason: r.data!.reason });
-    if (little) say(r.data!.correct ? t("kid.great") : ex0(cur)[lang]);
+    if (little) speak(r.data!.correct ? t("kid.great") : ex0(cur)[lang], lang);
     const s = r.data!.correct ? streak + 1 : 0;
     setStreak(s);
     if (s >= 3 && level < 3) { setLevel((level + 1) as ExerciseLevel); setStreak(0); }
@@ -150,9 +151,9 @@ export default function ChildHome() {
           </section>
           <section className="card quest little">
             <div className="subjects" role="tablist">
-              {(["math", "hsu"] as const).map((sub) => (
+              {[...subjectsForGrade(me.grade), "hsu" as const].map((sub) => (
                 <button key={sub} role="tab" aria-selected={subject === sub} className={`subject ${subject === sub ? "on" : ""}`} onClick={() => chooseSubject(sub)}>
-                  {t(sub === "math" ? "kid.subject.math" : "kid.subject.hsu")}
+                  {t(`kid.subject.${sub}` as MessageKey)}
                 </button>
               ))}
             </div>
@@ -164,9 +165,9 @@ export default function ChildHome() {
               )}
             </div>
             {ex.pic && <PicView pic={ex.pic} />}
-            <div className="opt-grid">
+            <div className={`opt-grid ${(opts ?? []).some((o) => o.length > 14) ? "wide" : ""}`}>
               {(opts ?? []).map((o, i) => (
-                <button key={i} className={`opt big ${fb && i === ex.answer ? "right" : ""} ${fb && !fb.correct && i === chosen ? "wrong" : ""}`}
+                <button key={i} className={`opt big ${o.length > 5 && !/\p{Extended_Pictographic}/u.test(o) ? "txt" : ""} ${fb && i === ex.answer ? "right" : ""} ${fb && !fb.correct && i === chosen ? "wrong" : ""}`}
                   disabled={busy || !!fb} onClick={() => submit(i)}>{o}</button>
               ))}
             </div>

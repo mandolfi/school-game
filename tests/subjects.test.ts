@@ -53,11 +53,13 @@ test("Fächerliste je Klasse", () => {
   assert.deepEqual(subjectsForGrade(6), ["math", "english", "nt", "geo"]);
   assert.deepEqual(subjectsForGrade(7), ["math", "english", "bio", "geo"]);
   assert.deepEqual(subjectsForGrade(8), ["math", "english", "bio", "geo"]);
-  for (const g of [1, 2, 3, 4, 9, 10, 13]) assert.deepEqual(subjectsForGrade(g), ["math"]);
+  for (const g of [1, 2, 3, 4]) assert.deepEqual(subjectsForGrade(g), ["math", "deutsch"]); // + HSU (lib/hsu, scelta separata)
+  for (const g of [9, 10, 13]) assert.deepEqual(subjectsForGrade(g), ["math"]);
   assert.equal(subjectOfType("nt5_zelle"), "nt");
   assert.equal(subjectOfType("bio8_blut"), "bio");
   assert.equal(subjectOfType("geo5_massstab"), "geo");
   assert.equal(subjectOfType("eng7_present_perfect"), "english");
+  assert.equal(subjectOfType("de2_artikel"), "deutsch");
   assert.equal(subjectOfType("g6_x"), "math");
 });
 
