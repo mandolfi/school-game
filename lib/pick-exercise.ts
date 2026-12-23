@@ -4,10 +4,11 @@ import { seededRng } from "./math5/math.ts";
 import { isPrimaryGrade } from "./grade1/index.ts";
 import { gym68DefsForGrade } from "./gym68/index.ts";
 import { primaryDefs } from "./primary/index.ts";
+import { hsuDefs } from "./hsu/index.ts";
 import { isUpperGrade, upperDefsForGrade } from "./gym9/index.ts";
 import { englishDefs, isEnglishGrade } from "./english/index.ts";
 
-export type Subject = "math" | "english";
+export type Subject = "math" | "hsu" | "english";
 
 export interface Picked { ex: GenExercise; seed: number; level: ExerciseLevel }
 
@@ -25,7 +26,8 @@ export function pickExercise(level: ExerciseLevel, random: () => number = Math.r
     const ex = generateAtLevel(def, lvl, seededRng(seed));
     return { ex, seed, level: ex.level };
   }
-  const defs = isPrimaryGrade(grade) ? primaryDefs(grade)
+  const defs = subject === "hsu" && isPrimaryGrade(grade) ? hsuDefs(grade)
+    : isPrimaryGrade(grade) ? primaryDefs(grade)
     : isUpperGrade(grade) ? upperDefsForGrade(grade)
     : gym68DefsForGrade(grade) ?? ALL_DEFS.filter((d) => !d.boss);
   for (let i = 0; i < 200; i++) {

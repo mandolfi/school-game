@@ -43,8 +43,8 @@ export default function ChildHome() {
   const started = useRef(0);
   const touched = useRef(false); // i browser leggono ad alta voce solo dopo un primo tocco
   const grade = useRef(5);
-  const subject = useRef<Subject>("math");
-  const [subj, setSubj] = useState<Subject>("math");
+  const [subject, setSubject] = useState<Subject>("math");
+  const subjectRef = useRef<Subject>("math");
 
   const refresh = useCallback(async () => {
     const d = await api<Dash>("/api/child/dashboard");
@@ -52,7 +52,7 @@ export default function ChildHome() {
     if (d.ok) setDash(d.data);
   }, []);
   const next = useCallback((lv: ExerciseLevel) => {
-    setCur(pickExercise(lv, Math.random, grade.current, subject.current, speechSupported())); setChosen(null); setInput(""); setFb(null); setErr(null); started.current = Date.now();
+    setCur(pickExercise(lv, Math.random, grade.current, subjectRef.current, speechSupported())); setChosen(null); setInput(""); setFb(null); setErr(null); started.current = Date.now();
   }, []);
 
   useEffect(() => {
@@ -69,6 +69,7 @@ export default function ChildHome() {
   }, [refresh, next]);
 
   const little = !!me && isPrimaryGrade(me.grade);
+  function chooseSubject(sub: Subject) { subjectRef.current = sub; setSubject(sub); setLevel(1); setStreak(0); next(1); }
   const say = useCallback((text: string) => speak(text, lang), [lang]);
 
   useEffect(() => {
@@ -138,6 +139,13 @@ export default function ChildHome() {
             <p className="big-msg">{unlocked ? `🎮 ${td.playMinutes} min` : `⭐ ${fmt(td.xp)} / ${td.rule.thresholdXp}`}</p>
           </section>
           <section className="card quest little">
+            <div className="subjects" role="tablist">
+              {(["math", "hsu"] as const).map((sub) => (
+                <button key={sub} role="tab" aria-selected={subject === sub} className={`subject ${subject === sub ? "on" : ""}`} onClick={() => chooseSubject(sub)}>
+                  {t(sub === "math" ? "kid.subject.math" : "kid.subject.hsu")}
+                </button>
+              ))}
+            </div>
             <div className="quest-head">
               <Mascot mood={mood} size={88} />
               <p className="bubble">{ex.prompt[lang]}</p>
@@ -178,11 +186,10 @@ export default function ChildHome() {
       </section>
 
       {isEnglishGrade(me.grade) && (
-        <div className="subject-tabs" role="tablist">
-          {(["math", "english"] as const).map((sj) => (
-            <button key={sj} role="tab" aria-selected={subj === sj} className={subj === sj ? "mint" : "ghost"}
-              onClick={() => { if (subj !== sj) { subject.current = sj; setSubj(sj); setStreak(0); next(level); } }}>
-              {t(sj === "math" ? "kid.subject.math" : "kid.subject.english")}
+        <div className="subjects" role="tablist">
+          {(["math", "english"] as const).map((sub) => (
+            <button key={sub} role="tab" aria-selected={subject === sub} className={`subject ${subject === sub ? "on" : ""}`} onClick={() => chooseSubject(sub)}>
+              {t(sub === "math" ? "kid.subject.math" : "kid.subject.english")}
             </button>
           ))}
         </div>
