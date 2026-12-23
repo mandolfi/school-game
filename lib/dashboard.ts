@@ -1,10 +1,13 @@
 import type { Db } from "./db.ts";
 import { MAX_ATTEMPT_SECONDS } from "./economy.ts";
 import { familyIdOf, FamilyError } from "./family.ts";
+import { focusFor } from "./focus.ts";
 import { goalsFor, weekStart } from "./goals.ts";
+import type { L } from "./math5/i18n.ts";
+import { findTopic } from "./topics.ts";
 import { todayStatus } from "./study.ts";
 
-export interface WeakTopic { exerciseType: string; errors: number; attempts: number }
+export interface WeakTopic { exerciseType: string; name: L | null; errors: number; attempts: number }
 
 /** XP level thresholds (provisional), shown to the child. */
 const LEVELS = [0, 20, 50, 100, 200, 350, 550, 800, 1100, 1500];
@@ -35,7 +38,7 @@ async function totals(db: Db, familyId: string, childId: string, today: string) 
 export async function childDashboard(db: Db, scope: { childId: string; familyId: string }, now = new Date()) {
   const today = await todayStatus(db, scope, now);
   const t = await totals(db, scope.familyId, scope.childId, today.day);
-  return { today, goals: await goalsFor(db, scope.familyId, scope.childId, now), totalXp: t.totalXp, ...levelFor(t.totalXp) };
+  return { today, goals: await goalsFor(db, scope.familyId, scope.childId, now), focus: await focusFor(db, scope.familyId, scope.childId), totalXp: t.totalXp, ...levelFor(t.totalXp) };
 }
 
 /** Parent dashboard for the family's children (XP, time, weak topics, goals). */
@@ -61,9 +64,10 @@ export async function parentDashboard(db: Db, userId: string, now = new Date()) 
     out.push({
       child: k, today, totalXp: t.totalXp, weekXp: t.weekXp, weekActiveSeconds: t.weekActiveSeconds,
       exercises: t.exercises, correctRate: t.exercises ? t.correct / t.exercises : null,
-      weakTopics: weak.map((w): WeakTopic => ({ exerciseType: w.exercise_type, errors: Number(w.errors), attempts: Number(w.attempts) })),
+      weakTopics: weak.map((w): WeakTopic => ({ exerciseType: w.exercise_type, name: findTopic(k.grade, w.exercise_type)?.name ?? null, errors: Number(w.errors), attempts: Number(w.attempts) })),
       errorTags: tags.map((x) => ({ tag: x.error_tag, count: Number(x.n) })),
       goals: await goalsFor(db, familyId, k.id, now),
+      focus: await focusFor(db, familyId, k.id),
     });
   }
   return { children: out };

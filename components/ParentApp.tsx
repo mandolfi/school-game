@@ -19,7 +19,8 @@ interface ChildDash {
   child: { id: string; nickname: string; avatar: string; grade: number };
   today: Today; totalXp: number; weekXp: number; weekActiveSeconds: number; exercises: number;
   correctRate: number | null;
-  weakTopics: { exerciseType: string; errors: number; attempts: number }[];
+  weakTopics: { exerciseType: string; name: Record<string, string> | null; errors: number; attempts: number }[];
+  focus: { type: string; name: Record<string, string>; correct: number; target: number; done: boolean } | null;
   errorTags: { tag: string; count: number }[];
   goals: Goal[];
 }
@@ -87,7 +88,9 @@ export default function ParentApp() {
       {dash.map((d) => <ChildCard key={d.child.id} d={d} onDeliver={(id) =>
         run(() => api(`/api/family/goals/${id}`, "PATCH", { action: "deliver" }), "parent.ok.delivered")}
         onRemove={(id) => run(() => api(`/api/family/goals/${id}`, "DELETE"), "parent.ok.goalRemoved")}
-        onGrade={(id, grade) => run(() => api(`/api/family/children/${id}`, "PATCH", { grade }), "parent.ok.gradeSaved")} />)}
+        onGrade={(id, grade) => run(() => api(`/api/family/children/${id}`, "PATCH", { grade }), "parent.ok.gradeSaved")}
+        onReinforce={(id, exerciseType) => run(() => api(`/api/family/children/${id}/focus`, "PUT", { exerciseType }), "parent.ok.reinforced")}
+        onUnreinforce={(id) => run(() => api(`/api/family/children/${id}/focus`, "DELETE"), "parent.ok.goalRemoved")} />)}
 
       <AddGoal kids={dash.map((d) => d.child)} onAdd={(b) => run(() => api("/api/family/goals", "POST", b), "parent.ok.goalCreated")} />
       <AddChild onAdd={(b) => run(() => api("/api/family/children", "POST", b), "parent.ok.childAdded")} />
@@ -148,8 +151,8 @@ function GradeSelect({ value, onChange }: { value: number; onChange: (n: number)
   );
 }
 
-function ChildCard({ d, onDeliver, onRemove, onGrade }: { d: ChildDash; onDeliver: (id: string) => void; onRemove: (id: string) => void; onGrade: (childId: string, grade: number) => void }) {
-  const { t } = useI18n();
+function ChildCard({ d, onDeliver, onRemove, onGrade, onReinforce, onUnreinforce }: { d: ChildDash; onDeliver: (id: string) => void; onRemove: (id: string) => void; onGrade: (childId: string, grade: number) => void; onReinforce: (childId: string, type: string) => void; onUnreinforce: (childId: string) => void }) {
+  const { t, lang } = useI18n();
   const pct = Math.min(100, (d.today.xp / Math.max(1, d.today.xp + d.today.xpToThreshold)) * 100);
   return (
     <section className="card">
@@ -172,7 +175,14 @@ function ChildCard({ d, onDeliver, onRemove, onGrade }: { d: ChildDash; onDelive
       </div>
       <h3>🔍 {t("parent.weak")}</h3>
       {d.weakTopics.length === 0 ? <p className="muted">{t("parent.noErrors")}</p> : (
-        <ul className="weak">{d.weakTopics.map((w) => <li key={w.exerciseType}>{t("parent.weakItem", { type: w.exerciseType, errors: w.errors, attempts: w.attempts })}</li>)}</ul>
+        <ul className="weak">{d.weakTopics.map((w) => (
+          <li key={w.exerciseType}>{t("parent.weakItem", { type: w.name?.[lang] ?? w.exerciseType, errors: w.errors, attempts: w.attempts })}{" "}
+            {w.name && d.focus?.type !== w.exerciseType && <button className="mint small" onClick={() => onReinforce(d.child.id, w.exerciseType)}>{t("parent.reinforce")}</button>}</li>
+        ))}</ul>
+      )}
+      {d.focus && (
+        <p className="muted">🎯 {t("parent.reinforced", { name: d.focus.name[lang], n: d.focus.correct, m: d.focus.target })}{d.focus.done ? " ✅" : ""}{" "}
+          <button className="ghost small" onClick={() => onUnreinforce(d.child.id)}>{t("common.remove")}</button></p>
       )}
       <h3>🏆 {t("parent.goals")}</h3>
       {d.goals.length === 0 ? <p className="muted">{t("parent.noGoals")}</p> : d.goals.map((g) => (

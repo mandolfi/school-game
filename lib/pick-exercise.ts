@@ -1,11 +1,6 @@
-import { generateAtLevel, type ExerciseLevel, type GenExercise } from "./math5/exercise-types.ts";
-import { ALL_DEFS } from "./math5/gen/index.ts";
+import { type ExerciseLevel, type GenExercise, generateAtLevel } from "./math5/exercise-types.ts";
 import { seededRng } from "./math5/math.ts";
-import { isPrimaryGrade } from "./grade1/index.ts";
-import { gym68DefsForGrade } from "./gym68/index.ts";
-import { primaryDefs } from "./primary/index.ts";
-import { hsuDefs } from "./hsu/index.ts";
-import { isUpperGrade, upperDefsForGrade } from "./gym9/index.ts";
+import { defsFor, type Subject } from "./topics.ts";
 
 export interface Picked { ex: GenExercise; seed: number; level: ExerciseLevel }
 
@@ -13,12 +8,12 @@ export interface Picked { ex: GenExercise; seed: number; level: ExerciseLevel }
  * Picks a random exercise the UI can show and the server can grade: no visuals
  * (not ported yet), no interactive types, no Boss. `random` is injectable for tests.
  */
-export function pickExercise(level: ExerciseLevel, random: () => number = Math.random, grade = 5, subject: "math" | "hsu" = "math"): Picked {
+export function pickExercise(level: ExerciseLevel, random: () => number = Math.random, grade = 5, subject: Subject = "math", type?: string): Picked {
   const lvl = Math.min(Math.max(level, 1), 3) as ExerciseLevel;
-  const defs = subject === "hsu" && isPrimaryGrade(grade) ? hsuDefs(grade)
-    : isPrimaryGrade(grade) ? primaryDefs(grade)
-    : isUpperGrade(grade) ? upperDefsForGrade(grade)
-    : gym68DefsForGrade(grade) ?? ALL_DEFS.filter((d) => !d.boss);
+  const all = defsFor(grade, subject);
+  // Con un argomento scelto si esercita solo quello (se non esiste nella classe: tutti).
+  const only = type ? all.filter((d) => d.type === type) : [];
+  const defs = only.length ? only : all;
   for (let i = 0; i < 200; i++) {
     const def = defs[Math.floor(random() * defs.length)];
     const seed = Math.floor(random() * 2 ** 31);
