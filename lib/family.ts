@@ -112,6 +112,17 @@ export async function addChild(db: Db, userId: string, input: NewChild): Promise
   return child;
 }
 
+/** Cambia la classe del bambino (1–13): decide quali contenuti vede. */
+export async function setChildGrade(db: Db, userId: string, childId: string, grade: number): Promise<void> {
+  const familyId = await requireFamilyId(db, userId);
+  if (!Number.isInteger(grade) || grade < 1 || grade > 13) throw new FamilyError("invalid_input");
+  const rows = await db.query(
+    "UPDATE mt_children SET grade = $3 WHERE id = $1 AND family_id = $2 AND archived_at IS NULL RETURNING id",
+    [childId, familyId, grade]);
+  if (!rows[0]) throw new FamilyError("not_found");
+  await audit(db, familyId, userId, "child.grade", { childId, grade });
+}
+
 /** Lingua dell'interfaccia del profilo bambino (de | it). */
 export async function setChildLang(db: Db, childId: string, familyId: string, lang: Lang): Promise<void> {
   await db.query(

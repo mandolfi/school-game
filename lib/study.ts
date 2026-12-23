@@ -7,6 +7,7 @@ import { FamilyError } from "./family.ts";
 import { diagnoseGen, generateAtLevel, isCorrect, type ExerciseLevel } from "./math5/exercise-types.ts";
 import { findDef } from "./math5/gen/index.ts";
 import { seededRng } from "./math5/math.ts";
+import { findGrade1Def, isPrimaryGrade } from "./grade1/index.ts";
 
 export interface ChildScope { childId: string; familyId: string }
 
@@ -86,7 +87,12 @@ export async function todayStatus(db: Db, scope: ChildScope, now = new Date()): 
  * today, so they are not rewardable yet.
  */
 export async function submitAttempt(db: Db, scope: ChildScope, input: AttemptInput, now = new Date()) {
-  const def = findDef(input.exerciseType);
+  const child = await db.query<{ grade: number }>(
+    "SELECT grade FROM mt_children WHERE id = $1 AND family_id = $2 AND archived_at IS NULL",
+    [scope.childId, scope.familyId]);
+  if (!child[0]) throw new FamilyError("not_found");
+  // Ogni bambino vede solo i contenuti della propria classe (elementari: classe 1; dalla 5ª: Gymnasium).
+  const def = isPrimaryGrade(child[0].grade) ? findGrade1Def(input.exerciseType) : findDef(input.exerciseType);
   if (!def || !Number.isInteger(input.level) || input.level < 1 || input.level > 4) {
     throw new FamilyError("unsupported_exercise");
   }
@@ -97,9 +103,6 @@ export async function submitAttempt(db: Db, scope: ChildScope, input: AttemptInp
   const durationMs = Math.min(Math.round(input.durationMs), 60 * 60 * 1000);
   const ex = generateAtLevel(def, input.level as ExerciseLevel, seededRng(input.seed));
   if (ex.interaction) throw new FamilyError("unsupported_exercise");
-  const child = await db.query("SELECT 1 FROM mt_children WHERE id = $1 AND family_id = $2 AND archived_at IS NULL",
-    [scope.childId, scope.familyId]);
-  if (!child[0]) throw new FamilyError("not_found");
 
   const correct = isCorrect(ex, input.answer);
   const day = await familyClock(db, scope.familyId, now);
