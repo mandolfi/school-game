@@ -279,9 +279,10 @@ test("il server valuta il Deutsch della classe del bambino e rifiuta quello dell
   await assert.rejects(submitAttempt(db, scope, { exerciseType: d.ex.type, level: 1, seed: d.seed, answer: d.ex.answer, durationMs: 4000 }));
 });
 
-test("scelta materia: Deutsch solo alle elementari; matematica resta il default", () => {
+test("scelta materia: Deutsch alle elementari e al Gymnasium 5–8; matematica resta il default", () => {
   assert.ok(pickExercise(1, Math.random, 3).ex.type.startsWith("g3_"));
   assert.ok(pickExercise(1, Math.random, 3, "deutsch").ex.type.startsWith("de3_"));
-  // oltre la 4ª classe non c'è ancora Deutsch: il bambino continua con la matematica
-  assert.ok(!pickExercise(1, Math.random, 7, "deutsch").ex.type.startsWith("de"));
+  // Gymnasium 5–8: tipi de5_ … de8_ (lib/deutsch/gym); oltre la 8ª classe non c'è ancora Deutsch e si continua con la matematica
+  assert.ok(pickExercise(1, Math.random, 7, "deutsch").ex.type.startsWith("de7_"));
+  assert.ok(!pickExercise(1, Math.random, 10, "deutsch").ex.type.startsWith("de"));
 });

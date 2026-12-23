@@ -15,8 +15,8 @@ const BY_SUBJECT: Record<Exclude<SubjectId, "math">, Record<number, Defs>> = {
   nt: { 5: NT5_DEFS, 6: NT6_DEFS },
   bio: { 7: BIO7_DEFS, 8: BIO8_DEFS },
   geo: { 5: GEO5_DEFS, 6: GEO6_DEFS, 7: GEO7_DEFS, 8: GEO8_DEFS },
-  // Deutsch Grundschule 1–4 (lib/deutsch, prefisso de1_ … de4_)
-  deutsch: { 1: deutschDefs(1), 2: deutschDefs(2), 3: deutschDefs(3), 4: deutschDefs(4) },
+  // Deutsch: Grundschule 1–4 e Gymnasium 5–8 (lib/deutsch, prefisso de1_ … de8_)
+  deutsch: { 1: deutschDefs(1), 2: deutschDefs(2), 3: deutschDefs(3), 4: deutschDefs(4), 5: deutschDefs(5), 6: deutschDefs(6), 7: deutschDefs(7), 8: deutschDefs(8) },
 };
 
 /** Anzeigename-Schlüssel der Fächer (Texte in lib/i18n/messages.ts). */
