@@ -1,6 +1,6 @@
 import { buildMail, EMAIL_RE, emailConfigured, MailError, sendMail } from "@/lib/email";
 import { auditEmailSent, createInvite, emailBudgetLeft, FamilyError, INVITE_TTL_HOURS } from "@/lib/family";
-import { fail, failFrom, ok, readJson, sensitiveContext, str } from "@/lib/http";
+import { fail, failFrom, ok, readJson, parentContext, str } from "@/lib/http";
 import { normalizeLang } from "@/lib/i18n/lang";
 import { appOrigin } from "@/lib/links";
 
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  * with their OWN account and joins with the code: they are a parent, with their own PIN.
  */
 export async function POST(request: Request) {
-  const ctx = await sensitiveContext();
+  const ctx = await parentContext();
   if ("error" in ctx) return ctx.error;
   const body = (await readJson(request)) ?? {};
   const email = str(body.email).trim();

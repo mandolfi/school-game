@@ -3,7 +3,7 @@ import { test } from "node:test";
 import {
   acceptInvite, addChild, childLogin, createFamily, createInvite, FamilyError,
   getFamily, listChildren, pickerChildren, resolveDevice, PIN_MAX_FAILS,
-  createPairing, redeemPairing, listDevices, revokeDevice, setParentPin, verifyParentPin, hasParentPin,
+  createPairing, redeemPairing, listDevices, revokeDevice,
   PAIR_FAIL_LIMIT, emailBudgetLeft, auditEmailSent, EMAIL_PER_HOUR_LIMIT,
 } from "../lib/family.ts";
 import type { Db } from "../lib/db.ts";
@@ -166,26 +166,6 @@ test("devices can be revoked, only within the family", async () => {
   await revokeDevice(db, dad.userId, d.deviceId);
   assert.equal(await code(resolveDevice(db, d.token)), "device_invalid");
   assert.equal((await listDevices(db, dad.userId)).length, 0);
-});
-
-test("parent PIN: first set, change needs current, lockout, per parent", async () => {
-  const db = await testDb();
-  await createFamily(db, dad, "A");
-  const inv = await createInvite(db, dad.userId);
-  await acceptInvite(db, mum, inv.code);
-  assert.equal(await hasParentPin(db, dad.userId), false);
-  assert.equal(await code(verifyParentPin(db, dad.userId, "1234")), "pin_not_set");
-  assert.equal(await code(setParentPin(db, dad.userId, "12")), "invalid_input");
-  await setParentPin(db, dad.userId, "246810");
-  await verifyParentPin(db, dad.userId, "246810");
-  assert.equal(await code(setParentPin(db, dad.userId, "1111", "0000")), "pin_wrong");
-  await setParentPin(db, dad.userId, "1111", "246810");
-  assert.equal(await hasParentPin(db, mum.userId), false); // each parent has their own
-  assert.equal(await code(verifyParentPin(db, dad.userId, "246810")), "pin_wrong");
-  for (let i = 0; i < PIN_MAX_FAILS - 1; i++) await code(verifyParentPin(db, dad.userId, "9999"));
-  assert.equal(await code(verifyParentPin(db, dad.userId, "1111")), "pin_locked");
-  const hash = (await db.query<{ pin_hash: string }>("SELECT pin_hash FROM mt_family_members WHERE user_id = 'u-dad'"))[0].pin_hash;
-  assert.ok(hash.startsWith("scrypt$") && !hash.includes("1111"));
 });
 
 test("e-mail budget counts sends but the audit log never holds the address", async () => {

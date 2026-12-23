@@ -2,7 +2,7 @@ import { buildMail, EMAIL_RE, emailConfigured, MailError, sendMail } from "@/lib
 import {
   auditEmailSent, createPairing, emailBudgetLeft, FamilyError, PAIRING_TTL_MINUTES,
 } from "@/lib/family";
-import { fail, failFrom, ok, readJson, sensitiveContext, str } from "@/lib/http";
+import { fail, failFrom, ok, readJson, parentContext, str } from "@/lib/http";
 import { normalizeLang } from "@/lib/i18n/lang";
 import { appOrigin } from "@/lib/links";
 
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  * The address is used for this one message and is neither stored nor logged.
  */
 export async function POST(request: Request) {
-  const ctx = await sensitiveContext();
+  const ctx = await parentContext();
   if ("error" in ctx) return ctx.error;
   const body = (await readJson(request)) ?? {};
   const email = str(body.email).trim();

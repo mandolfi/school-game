@@ -5,8 +5,6 @@ const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) =>
 
 /** Child PINs are exactly 4 digits. */
 export const PIN_RE = /^\d{4}$/;
-/** Parent PINs (sensitive actions) are 4 to 8 digits, kept separate from every child PIN. */
-export const PARENT_PIN_RE = /^\d{4,8}$/;
 
 /** `scrypt$<salt hex>$<hash hex>`; a random salt per PIN. */
 export async function hashPin(pin: string): Promise<string> {
@@ -80,38 +78,6 @@ export function verifyChildSession(
       typeof c.deviceId !== "string" || typeof c.exp !== "number" || c.exp <= nowSeconds
     ) return null;
     return c;
-  } catch {
-    return null;
-  }
-}
-
-/** Short-lived proof that a parent re-entered their PIN (cookie `sg_elev`). */
-export interface ElevationClaims {
-  userId: string;
-  /** expiry, epoch seconds */
-  exp: number;
-}
-
-export function signElevation(claims: ElevationClaims, secret: string): string {
-  const payload = Buffer.from(JSON.stringify({ k: "elev", ...claims })).toString("base64url");
-  return `${payload}.${sign(payload, secret)}`;
-}
-
-/** The `k` marker keeps a child-session token from ever being accepted here (and vice versa). */
-export function verifyElevation(
-  token: string,
-  secret: string,
-  nowSeconds = Math.floor(Date.now() / 1000),
-): ElevationClaims | null {
-  const [payload, sig] = token.split(".");
-  if (!payload || !sig) return null;
-  const expected = Buffer.from(sign(payload, secret));
-  const given = Buffer.from(sig);
-  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
-  try {
-    const c = JSON.parse(Buffer.from(payload, "base64url").toString()) as ElevationClaims & { k?: string };
-    if (c.k !== "elev" || typeof c.userId !== "string" || typeof c.exp !== "number" || c.exp <= nowSeconds) return null;
-    return { userId: c.userId, exp: c.exp };
   } catch {
     return null;
   }
