@@ -209,3 +209,8 @@ input[type=checkbox] { width: 24px; flex: none; }
 .grade-pick select { width: auto; min-height: 0; padding: .25rem .5rem; }
 .today.little .big-msg { font-size: 1.6rem; text-align: center; }
 .little-fb .bubble { grid-column: 1 / -1; order: 3; font-size: 1.1rem; }
+
+/* Fächer-Auswahl für Kinder (Mathe, NuT, Biologie, Geographie) */
+.subject-bar { display: flex; flex-wrap: wrap; gap: .5rem; margin: .2rem 0 .8rem; }
+.subject-bar .chip { border: 2px solid transparent; cursor: pointer; font-size: 1rem; padding: .45rem 1rem; box-shadow: none; }
+.subject-bar .chip.sun { border-color: #f0b429; }

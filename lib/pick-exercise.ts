@@ -5,6 +5,7 @@ import { isPrimaryGrade } from "./grade1/index.ts";
 import { gym68DefsForGrade } from "./gym68/index.ts";
 import { primaryDefs } from "./primary/index.ts";
 import { isUpperGrade, upperDefsForGrade } from "./gym9/index.ts";
+import { subjectDefs, type SubjectId } from "./subjects/index.ts";
 
 export interface Picked { ex: GenExercise; seed: number; level: ExerciseLevel }
 
@@ -12,9 +13,11 @@ export interface Picked { ex: GenExercise; seed: number; level: ExerciseLevel }
  * Picks a random exercise the UI can show and the server can grade: no visuals
  * (not ported yet), no interactive types, no Boss. `random` is injectable for tests.
  */
-export function pickExercise(level: ExerciseLevel, random: () => number = Math.random, grade = 5): Picked {
+export function pickExercise(level: ExerciseLevel, random: () => number = Math.random, grade = 5, subject: SubjectId = "math"): Picked {
   const lvl = Math.min(Math.max(level, 1), 3) as ExerciseLevel;
-  const defs = isPrimaryGrade(grade) ? primaryDefs(grade)
+  const other = subject === "math" ? [] : subjectDefs(subject, grade);
+  const defs = other.length ? other
+    : isPrimaryGrade(grade) ? primaryDefs(grade)
     : isUpperGrade(grade) ? upperDefsForGrade(grade)
     : gym68DefsForGrade(grade) ?? ALL_DEFS.filter((d) => !d.boss);
   for (let i = 0; i < 200; i++) {
