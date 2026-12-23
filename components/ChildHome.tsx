@@ -13,7 +13,8 @@ import type { ExerciseLevel } from "@/lib/math5/exercise-types";
 import { parseGermanNumber } from "@/lib/math5/math";
 import PicView from "@/components/PicView";
 import { isPrimaryGrade } from "@/lib/grade1";
-import { pickExercise, type Picked } from "@/lib/pick-exercise";
+import { pickExercise, type Picked, type Subject } from "@/lib/pick-exercise";
+import { isEnglishGrade } from "@/lib/english";
 import { speak, speechSupported, stopSpeaking } from "@/lib/speech";
 
 interface Goal { id: string; label: string; reward: string; targetXp: number; xp: number; achieved: boolean; period: string }
@@ -42,6 +43,8 @@ export default function ChildHome() {
   const started = useRef(0);
   const touched = useRef(false); // i browser leggono ad alta voce solo dopo un primo tocco
   const grade = useRef(5);
+  const subject = useRef<Subject>("math");
+  const [subj, setSubj] = useState<Subject>("math");
 
   const refresh = useCallback(async () => {
     const d = await api<Dash>("/api/child/dashboard");
@@ -49,7 +52,7 @@ export default function ChildHome() {
     if (d.ok) setDash(d.data);
   }, []);
   const next = useCallback((lv: ExerciseLevel) => {
-    setCur(pickExercise(lv, Math.random, grade.current)); setChosen(null); setInput(""); setFb(null); setErr(null); started.current = Date.now();
+    setCur(pickExercise(lv, Math.random, grade.current, subject.current, speechSupported())); setChosen(null); setInput(""); setFb(null); setErr(null); started.current = Date.now();
   }, []);
 
   useEffect(() => {
@@ -174,10 +177,24 @@ export default function ChildHome() {
         <p className="sub">{tr("kid.earnedToday", { xp: fmt(td.xp) })}</p>
       </section>
 
+      {isEnglishGrade(me.grade) && (
+        <div className="subject-tabs" role="tablist">
+          {(["math", "english"] as const).map((sj) => (
+            <button key={sj} role="tab" aria-selected={subj === sj} className={subj === sj ? "mint" : "ghost"}
+              onClick={() => { if (subj !== sj) { subject.current = sj; setSubj(sj); setStreak(0); next(level); } }}>
+              {t(sj === "math" ? "kid.subject.math" : "kid.subject.english")}
+            </button>
+          ))}
+        </div>
+      )}
+
       <section className="card quest">
         <div className="quest-head">
           <Mascot mood={mood} size={96} />
           <p className="bubble">{ex.prompt[lang]}</p>
+          {ex.ttsEn && speechSupported() && (!ex.ttsAfterAnswer || fb) && (
+            <button className="speaker" aria-label={t("kid.listenEnglish")} onClick={() => { touched.current = true; speak(ex.ttsEn!, "en"); }}>🔊</button>
+          )}
         </div>
         {opts ? opts.map((o, i) => (
           <button key={i} className="opt" disabled={busy || !!fb} onClick={() => submit(i)}>{o}</button>

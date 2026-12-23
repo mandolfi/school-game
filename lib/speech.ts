@@ -2,16 +2,18 @@
 // Solo lato client; se il browser non la supporta le funzioni non fanno nulla.
 import type { Lang } from "./i18n/lang.ts";
 
-const LOCALE: Record<Lang, string> = { de: "de-DE", it: "it-IT" };
+/** «en» = testo inglese della materia English (voce britannica se c'è). */
+export type SpeechLang = Lang | "en";
+const LOCALE: Record<SpeechLang, string> = { de: "de-DE", it: "it-IT", en: "en-GB" };
 
 export const speechSupported = () => typeof window !== "undefined" && "speechSynthesis" in window;
 
-function voiceFor(lang: Lang): SpeechSynthesisVoice | undefined {
+function voiceFor(lang: SpeechLang): SpeechSynthesisVoice | undefined {
   const voices = window.speechSynthesis.getVoices();
   return voices.find((v) => v.lang === LOCALE[lang]) ?? voices.find((v) => v.lang.toLowerCase().startsWith(lang));
 }
 
-export function speak(text: string, lang: Lang): void {
+export function speak(text: string, lang: SpeechLang): void {
   if (!speechSupported() || !text) return;
   const synth = window.speechSynthesis;
   synth.cancel();
@@ -22,7 +24,7 @@ export function speak(text: string, lang: Lang): void {
   u.lang = LOCALE[lang];
   const v = voiceFor(lang);
   if (v) u.voice = v;
-  u.rate = 0.85; // un po' più lenta, per i piccoli
+  u.rate = lang === "en" ? 0.8 : 0.85; // un po' più lenta, per i piccoli e per chi impara la lingua
   u.pitch = 1.1;
   synth.speak(u);
 }
