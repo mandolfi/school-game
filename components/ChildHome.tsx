@@ -15,6 +15,7 @@ import PicView from "@/components/PicView";
 import { isPrimaryGrade } from "@/lib/grade1";
 import { pickExercise, type Picked } from "@/lib/pick-exercise";
 import { speak, speechSupported, stopSpeaking } from "@/lib/speech";
+import { subjectsForGrade, type SubjectId } from "@/lib/subjects";
 
 interface Goal { id: string; label: string; reward: string; targetXp: number; xp: number; achieved: boolean; period: string }
 interface Dash {
@@ -26,9 +27,6 @@ interface Feedback { correct: boolean; xp: number; reason: string }
 const ex0 = (c: Picked) => c.ex.hint;
 const fmt = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
 const REASONS = ["incorrect", "repeat", "too_fast", "daily_cap"];
-
-type Subject = "math" | "hsu" | "deutsch";
-const SUBJECTS: Subject[] = ["math", "deutsch", "hsu"];
 
 export default function ChildHome() {
   const { t, lang, setLang } = useI18n();
@@ -45,8 +43,8 @@ export default function ChildHome() {
   const started = useRef(0);
   const touched = useRef(false); // i browser leggono ad alta voce solo dopo un primo tocco
   const grade = useRef(5);
-  const [subject, setSubject] = useState<Subject>("math");
-  const subjectRef = useRef<Subject>("math");
+  const [subject, setSubject] = useState<SubjectId | "hsu">("math");
+  const subjectRef = useRef<SubjectId | "hsu">("math");
 
   const refresh = useCallback(async () => {
     const d = await api<Dash>("/api/child/dashboard");
@@ -71,7 +69,7 @@ export default function ChildHome() {
   }, [refresh, next]);
 
   const little = !!me && isPrimaryGrade(me.grade);
-  function chooseSubject(sub: Subject) { subjectRef.current = sub; setSubject(sub); setLevel(1); setStreak(0); next(1); }
+  function chooseSubject(sub: SubjectId | "hsu") { subjectRef.current = sub; setSubject(sub); setLevel(1); setStreak(0); next(1); }
   // Gli esercizi di Deutsch sono sempre letti con la voce tedesca.
   const say = useCallback((text: string) => speak(text, subject === "deutsch" ? "de" : lang), [lang, subject]);
 
@@ -135,6 +133,16 @@ export default function ChildHome() {
         </div>
       </div>
 
+      {!little && subjectsForGrade(me.grade).length > 1 && (
+        <div className="subjects wrap" role="tablist" aria-label={t("kid.subject.aria")}>
+          {subjectsForGrade(me.grade).map((sub) => (
+            <button key={sub} role="tab" aria-selected={subject === sub} className={`subject ${subject === sub ? "on" : ""}`} onClick={() => chooseSubject(sub)}>
+              {t(`kid.subject.${sub}` as MessageKey)}
+            </button>
+          ))}
+        </div>
+      )}
+
       {little ? (
         <>
           <section className={`card today little ${unlocked ? "unlocked" : ""}`}>
@@ -143,7 +151,7 @@ export default function ChildHome() {
           </section>
           <section className="card quest little">
             <div className="subjects" role="tablist">
-              {SUBJECTS.map((sub) => (
+              {[...subjectsForGrade(me.grade), "hsu" as const].map((sub) => (
                 <button key={sub} role="tab" aria-selected={subject === sub} className={`subject ${subject === sub ? "on" : ""}`} onClick={() => chooseSubject(sub)}>
                   {t(`kid.subject.${sub}` as MessageKey)}
                 </button>
