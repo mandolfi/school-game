@@ -39,6 +39,12 @@ export type Interaction =
       blanks: { row: number; col: number; answer: number; tolerance?: number }[];
     };
 
+/** Immagine grande per i più piccoli (classe 1): emoji da contare o testo enorme. */
+export type Pic =
+  | { kind: "count"; emoji: string; n: number }
+  | { kind: "sum"; emoji: string; a: number; b: number; op: "+" | "-" }
+  | { kind: "big"; text: string };
+
 export interface GenExercise {
   type: string;
   block: string;
@@ -46,6 +52,10 @@ export interface GenExercise {
   /** parametri per verifica indipendente nei test */
   params: Record<string, number | string | number[]>;
   prompt: L;
+  /** testo letto ad alta voce (classe 1); se assente si legge il prompt */
+  say?: L;
+  /** immagine grande al posto del testo (classe 1) */
+  pic?: Pic;
   visual?: Visual;
   /** opzioni testuali (già formattate DE); assenti = input numerico */
   options?: string[];

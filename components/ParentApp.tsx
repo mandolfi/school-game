@@ -86,7 +86,8 @@ export default function ParentApp() {
       {dash.length === 0 && <div className="card center"><p>{t("parent.noKids")}</p></div>}
       {dash.map((d) => <ChildCard key={d.child.id} d={d} onDeliver={(id) =>
         run(() => api(`/api/family/goals/${id}`, "PATCH", { action: "deliver" }), "parent.ok.delivered")}
-        onRemove={(id) => run(() => api(`/api/family/goals/${id}`, "DELETE"), "parent.ok.goalRemoved")} />)}
+        onRemove={(id) => run(() => api(`/api/family/goals/${id}`, "DELETE"), "parent.ok.goalRemoved")}
+        onGrade={(id, grade) => run(() => api(`/api/family/children/${id}`, "PATCH", { grade }), "parent.ok.gradeSaved")} />)}
 
       <AddGoal kids={dash.map((d) => d.child)} onAdd={(b) => run(() => api("/api/family/goals", "POST", b), "parent.ok.goalCreated")} />
       <AddChild onAdd={(b) => run(() => api("/api/family/children", "POST", b), "parent.ok.childAdded")} />
@@ -136,7 +137,18 @@ function Onboarding({ onDone }: { onDone: () => void }) {
   );
 }
 
-function ChildCard({ d, onDeliver, onRemove }: { d: ChildDash; onDeliver: (id: string) => void; onRemove: (id: string) => void }) {
+function GradeSelect({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const { t } = useI18n();
+  const opt = (n: number) => <option key={n} value={n}>{t("parent.grade", { n })}</option>;
+  return (
+    <select value={value} onChange={(e) => onChange(Number(e.target.value))}>
+      <optgroup label={t("parent.school.primary")}>{[1, 2, 3, 4].map(opt)}</optgroup>
+      <optgroup label={t("parent.school.secondary")}>{[5, 6, 7, 8, 9, 10, 11, 12, 13].map(opt)}</optgroup>
+    </select>
+  );
+}
+
+function ChildCard({ d, onDeliver, onRemove, onGrade }: { d: ChildDash; onDeliver: (id: string) => void; onRemove: (id: string) => void; onGrade: (childId: string, grade: number) => void }) {
   const { t } = useI18n();
   const pct = Math.min(100, (d.today.xp / Math.max(1, d.today.xp + d.today.xpToThreshold)) * 100);
   return (
@@ -145,7 +157,7 @@ function ChildCard({ d, onDeliver, onRemove }: { d: ChildDash; onDeliver: (id: s
         <div className="av">{AVATAR_EMOJI[d.child.avatar]}</div>
         <div>
           <h2>{d.child.nickname}</h2>
-          <span className="chip">🎒 {t("parent.grade", { n: d.child.grade })}</span>
+          <label className="grade-pick">🎒 <GradeSelect value={d.child.grade} onChange={(n) => onGrade(d.child.id, n)} /></label>
         </div>
       </div>
       <XpBar pct={pct} tone={d.today.xpToThreshold > 0 ? "xp" : "ok"} label={t("parent.xpToday")} />
@@ -198,7 +210,7 @@ function AddChild({ onAdd }: { onAdd: (b: object) => Promise<boolean> }) {
       <label>{t("parent.nickname")}<input required maxLength={20} value={nickname} onChange={(e) => setNickname(e.target.value)} /></label>
       <label>{t("parent.avatar")}<select value={avatar} onChange={(e) => setAvatar(e.target.value)}>
         {AVATAR_KEYS.map((k) => <option key={k} value={k}>{AVATAR_EMOJI[k]} {t(`avatar.${k}` as MessageKey)}</option>)}</select></label>
-      <label>{t("parent.gradeLabel")}<input type="number" min={1} max={13} value={grade} onChange={(e) => setGrade(Number(e.target.value))} /></label>
+      <label>{t("parent.gradeLabel")}<GradeSelect value={grade} onChange={setGrade} /></label>
       <label>{t("parent.pin4")}<input required inputMode="numeric" pattern="\d{4}" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value)} /></label>
       <label className="check full">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />

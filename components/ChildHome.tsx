@@ -11,7 +11,10 @@ import { normalizeLang } from "@/lib/i18n/lang";
 import type { MessageKey } from "@/lib/i18n/messages";
 import type { ExerciseLevel } from "@/lib/math5/exercise-types";
 import { parseGermanNumber } from "@/lib/math5/math";
+import PicView from "@/components/PicView";
+import { isPrimaryGrade } from "@/lib/grade1";
 import { pickExercise, type Picked } from "@/lib/pick-exercise";
+import { speak, speechSupported, stopSpeaking } from "@/lib/speech";
 
 interface Goal { id: string; label: string; reward: string; targetXp: number; xp: number; achieved: boolean; period: string }
 interface Dash {
@@ -20,12 +23,13 @@ interface Dash {
 }
 interface Feedback { correct: boolean; xp: number; reason: string }
 
+const ex0 = (c: Picked) => c.ex.hint;
 const fmt = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
 const REASONS = ["incorrect", "repeat", "too_fast", "daily_cap"];
 
 export default function ChildHome() {
   const { t, lang, setLang } = useI18n();
-  const [me, setMe] = useState<{ nickname: string; avatar: string; lang?: string } | null>(null);
+  const [me, setMe] = useState<{ nickname: string; avatar: string; lang?: string; grade: number } | null>(null);
   const [dash, setDash] = useState<Dash | null>(null);
   const [cur, setCur] = useState<Picked | null>(null);
   const [level, setLevel] = useState<ExerciseLevel>(1);
@@ -34,7 +38,10 @@ export default function ChildHome() {
   const [fb, setFb] = useState<Feedback | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [chosen, setChosen] = useState<number | null>(null);
   const started = useRef(0);
+  const touched = useRef(false); // i browser leggono ad alta voce solo dopo un primo tocco
+  const grade = useRef(5);
 
   const refresh = useCallback(async () => {
     const d = await api<Dash>("/api/child/dashboard");
@@ -42,13 +49,14 @@ export default function ChildHome() {
     if (d.ok) setDash(d.data);
   }, []);
   const next = useCallback((lv: ExerciseLevel) => {
-    setCur(pickExercise(lv)); setInput(""); setFb(null); setErr(null); started.current = Date.now();
+    setCur(pickExercise(lv, Math.random, grade.current)); setChosen(null); setInput(""); setFb(null); setErr(null); started.current = Date.now();
   }, []);
 
   useEffect(() => {
     (async () => {
-      const m = await api<{ child: { nickname: string; avatar: string; lang?: string } }>("/api/child/me");
+      const m = await api<{ child: { nickname: string; avatar: string; lang?: string; grade: number } }>("/api/child/me");
       if (!m.ok) { window.location.assign("/bambino"); return; }
+      grade.current = m.data!.child.grade;
       setMe(m.data!.child);
       setLang(normalizeLang(m.data!.child.lang)); // la lingua del profilo vince su quella del dispositivo
       await refresh();
@@ -57,8 +65,22 @@ export default function ChildHome() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refresh, next]);
 
+  const little = !!me && isPrimaryGrade(me.grade);
+  const say = useCallback((text: string) => speak(text, lang), [lang]);
+
+  useEffect(() => {
+    const on = () => { touched.current = true; };
+    window.addEventListener("pointerdown", on, { once: true });
+    return () => { window.removeEventListener("pointerdown", on); stopSpeaking(); };
+  }, []);
+  // Per i piccoli la domanda viene letta da sola (dopo il primo tocco) e si può riascoltare col pulsante.
+  useEffect(() => {
+    if (little && cur && touched.current) say((cur.ex.say ?? cur.ex.prompt)[lang]);
+  }, [cur, little, lang, say]);
+
   async function submit(answer: number) {
     if (!cur || busy || fb) return;
+    if (little) setChosen(answer);
     setBusy(true); setErr(null);
     const r = await api<{ correct: boolean; reason: string; xpAwarded: number }>("/api/child/attempts", "POST", {
       exerciseType: cur.ex.type, level: cur.level, seed: cur.seed, answer, durationMs: Date.now() - started.current,
@@ -66,6 +88,7 @@ export default function ChildHome() {
     setBusy(false);
     if (!r.ok) { setErr(errorText(r.error, t)); return; }
     setFb({ correct: r.data!.correct, xp: r.data!.xpAwarded, reason: r.data!.reason });
+    if (little) say(r.data!.correct ? t("kid.great") : ex0(cur)[lang]);
     const s = r.data!.correct ? streak + 1 : 0;
     setStreak(s);
     if (s >= 3 && level < 3) { setLevel((level + 1) as ExerciseLevel); setStreak(0); }
@@ -104,6 +127,42 @@ export default function ChildHome() {
         </div>
       </div>
 
+      {little ? (
+        <>
+          <section className={`card today little ${unlocked ? "unlocked" : ""}`}>
+            <XpBar pct={pct} big label={t("kid.todayXp")} />
+            <p className="big-msg">{unlocked ? `🎮 ${td.playMinutes} min` : `⭐ ${fmt(td.xp)} / ${td.rule.thresholdXp}`}</p>
+          </section>
+          <section className="card quest little">
+            <div className="quest-head">
+              <Mascot mood={mood} size={88} />
+              <p className="bubble">{ex.prompt[lang]}</p>
+              {speechSupported() && (
+                <button className="speaker" aria-label={t("kid.listen")} onClick={() => { touched.current = true; say((ex.say ?? ex.prompt)[lang]); }}>🔊</button>
+              )}
+            </div>
+            {ex.pic && <PicView pic={ex.pic} />}
+            <div className="opt-grid">
+              {(opts ?? []).map((o, i) => (
+                <button key={i} className={`opt big ${fb && i === ex.answer ? "right" : ""} ${fb && !fb.correct && i === chosen ? "wrong" : ""}`}
+                  disabled={busy || !!fb} onClick={() => submit(i)}>{o}</button>
+              ))}
+            </div>
+            {err && <p className="err" role="alert">{err}</p>}
+            {fb && (
+              <div role="status" className={`feedback little-fb ${fb.correct ? "yes" : "no"}`}>
+                <div className="head">
+                  <span className="mark" aria-hidden>{fb.correct ? "✅" : "❌"}</span>
+                  <span className="sr-only">{fb.correct ? t("kid.great") : t("kid.tryNew")}</span>
+                  {fb.correct && fb.xp > 0 && <span className="xp-pop">+{fmt(fb.xp)} ⭐</span>}
+                </div>
+                <button className="mint next-big" aria-label={t("kid.next")} onClick={() => next(level)}>➡️</button>
+              </div>
+            )}
+          </section>
+        </>
+      ) : (
+        <>
       <section className={`card today ${unlocked ? "unlocked" : ""}`}>
         <h2>🎮 {t("kid.today")}</h2>
         <XpBar pct={pct} big label={t("kid.todayXp")} />
@@ -139,6 +198,9 @@ export default function ChildHome() {
           </div>
         )}
       </section>
+
+        </>
+      )}
 
       <section className="card">
         <h2>🏆 {t("kid.goals")}</h2>
