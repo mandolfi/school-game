@@ -54,6 +54,10 @@ export interface GenExercise {
   prompt: L;
   /** testo letto ad alta voce (classe 1); se assente si legge il prompt */
   say?: L;
+  /** testo inglese letto ad alta voce con voce inglese (materia English) */
+  ttsEn?: string;
+  /** il testo inglese svelerebbe la risposta: il pulsante 🔊 compare solo dopo aver risposto */
+  ttsAfterAnswer?: boolean;
   /** immagine grande al posto del testo (classe 1) */
   pic?: Pic;
   visual?: Visual;

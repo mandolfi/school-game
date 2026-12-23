@@ -14,9 +14,10 @@ export interface Picked { ex: GenExercise; seed: number; level: ExerciseLevel }
  * Picks a random exercise the UI can show and the server can grade: no visuals
  * (not ported yet), no interactive types, no Boss. `random` is injectable for tests.
  */
-export function pickExercise(level: ExerciseLevel, random: () => number = Math.random, grade = 5, subject: SubjectId | "hsu" = "math"): Picked {
+export function pickExercise(level: ExerciseLevel, random: () => number = Math.random, grade = 5, subject: SubjectId | "hsu" = "math", canListen = true): Picked {
   const lvl = Math.min(Math.max(level, 1), 3) as ExerciseLevel;
-  const other = subject === "math" || subject === "hsu" ? [] : subjectDefs(subject, grade);
+  // senza sintesi vocale gli esercizi di ascolto (English) non si possono fare: si saltano
+  const other = (subject === "math" || subject === "hsu" ? [] : subjectDefs(subject, grade)).filter((d) => canListen || !d.type.includes("_listen_"));
   const defs = other.length ? other
     : subject === "hsu" && isPrimaryGrade(grade) ? hsuDefs(grade)
     : isPrimaryGrade(grade) ? primaryDefs(grade)

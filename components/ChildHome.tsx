@@ -52,7 +52,7 @@ export default function ChildHome() {
     if (d.ok) setDash(d.data);
   }, []);
   const next = useCallback((lv: ExerciseLevel) => {
-    setCur(pickExercise(lv, Math.random, grade.current, subjectRef.current)); setChosen(null); setInput(""); setFb(null); setErr(null); started.current = Date.now();
+    setCur(pickExercise(lv, Math.random, grade.current, subjectRef.current, speechSupported())); setChosen(null); setInput(""); setFb(null); setErr(null); started.current = Date.now();
   }, []);
 
   useEffect(() => {
@@ -200,6 +200,9 @@ export default function ChildHome() {
         <div className="quest-head">
           <Mascot mood={mood} size={96} />
           <p className="bubble">{ex.prompt[lang]}</p>
+          {ex.ttsEn && speechSupported() && (!ex.ttsAfterAnswer || fb) && (
+            <button className="speaker" aria-label={t("kid.listenEnglish")} onClick={() => { touched.current = true; speak(ex.ttsEn!, "en"); }}>🔊</button>
+          )}
         </div>
         {opts ? opts.map((o, i) => (
           <button key={i} className="opt" disabled={busy || !!fb} onClick={() => submit(i)}>{o}</button>
