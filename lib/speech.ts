@@ -15,7 +15,10 @@ export function speak(text: string, lang: Lang): void {
   if (!speechSupported() || !text) return;
   const synth = window.speechSynthesis;
   synth.cancel();
-  const u = new SpeechSynthesisUtterance(text);
+  // niente emoji e simboli: il sintetizzatore li leggerebbe a parole strane
+  const clean = text.replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, " ").replace(/\s+/g, " ").trim();
+  if (!clean) return;
+  const u = new SpeechSynthesisUtterance(clean);
   u.lang = LOCALE[lang];
   const v = voiceFor(lang);
   if (v) u.voice = v;
