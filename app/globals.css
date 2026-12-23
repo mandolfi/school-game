@@ -208,3 +208,4 @@ input[type=checkbox] { width: 24px; flex: none; }
 .grade-pick { display: inline-flex; align-items: center; gap: .4rem; margin: 0; }
 .grade-pick select { width: auto; min-height: 0; padding: .25rem .5rem; }
 .today.little .big-msg { font-size: 1.6rem; text-align: center; }
+.little-fb .bubble { grid-column: 1 / -1; order: 3; font-size: 1.1rem; }

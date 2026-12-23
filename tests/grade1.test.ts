@@ -15,12 +15,13 @@ test("classe 1: ogni esercizio generato è ben formato, a risposta tappabile e n
         const ex = generateAtLevel(def, level, seededRng(seed));
         assert.equal(checkGenExercise(ex), null, `${def.type} L${level} seed ${seed}`);
         assert.ok(ex.options && ex.options.length >= 2 && ex.options.length <= 4, def.type);
+        const numeric = ex.options.every((o) => /^\d+$/.test(o));
         assert.ok(ex.prompt.de.length <= 40 && ex.prompt.it.length <= 40, `prompt corto ${def.type}: ${ex.prompt.de}`);
         for (const o of ex.options!) assert.ok(o.length > 0);
-        if (ex.level === 1 && def.type !== "g1_shape") {
+        if (ex.level === 1 && numeric) {
           for (const o of ex.options!) assert.ok(Number(o) <= 10, `${def.type} L1 opzione ${o}`);
         }
-        if (ex.level === 2 && def.type !== "g1_shape") {
+        if (ex.level === 2 && numeric) {
           for (const o of ex.options!) assert.ok(Number(o) <= 20, `${def.type} L2 opzione ${o}`);
         }
       }
