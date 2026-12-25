@@ -41,6 +41,26 @@ export const TEXTE5: TextItem[] = [
       { lvl: 3, q: "Woraus machen die Bienen Honig?", correct: "Aus Nektar", wrong: ["Aus Eiern", "Aus Wachs", "Aus Blättern"] },
     ],
   },
+  {
+    title: "Die Schulbücherei",
+    text: "Unsere Schulbücherei ist montags und donnerstags in der großen Pause geöffnet. Jedes Kind darf zwei Bücher ausleihen und sie drei Wochen behalten. Wer ein Buch zu spät zurückbringt, muss beim Einräumen helfen. Im Mai wird ein neues Regal nur für Comics aufgestellt.",
+    qs: [
+      { lvl: 1, q: "Wie viele Bücher darf man ausleihen?", correct: "Zwei", wrong: ["Drei", "Eins", "Fünf"] },
+      { lvl: 1, q: "Wie lange darf man die Bücher behalten?", correct: "Drei Wochen", wrong: ["Zwei Wochen", "Einen Monat", "Eine Woche"] },
+      { lvl: 2, q: "Was passiert, wenn man ein Buch zu spät zurückbringt?", correct: "Man muss beim Einräumen helfen.", wrong: ["Man muss Geld bezahlen.", "Man darf nie wieder kommen.", "Man muss ein neues Buch kaufen."] },
+      { lvl: 3, q: "Wozu dient der Text vor allem?", correct: "Er informiert über die Regeln der Bücherei.", wrong: ["Er erzählt ein Märchen.", "Er wirbt für ein Kino.", "Er erklärt, wie man Comics zeichnet."] },
+    ],
+  },
+  {
+    title: "Honig",
+    text: "Bienen sammeln Nektar aus Blüten und tragen ihn in den Stock. Dort geben sie ihn von Biene zu Biene weiter. Dabei verliert er Wasser und wird dicker. Dann füllen die Bienen ihn in Waben und verschließen diese mit Wachs. So haben sie im Winter genug zu fressen.",
+    qs: [
+      { lvl: 1, q: "Was sammeln die Bienen aus Blüten?", correct: "Nektar", wrong: ["Wachs", "Wasser", "Blätter"] },
+      { lvl: 1, q: "Womit verschließen die Bienen die Waben?", correct: "Mit Wachs", wrong: ["Mit Honig", "Mit Erde", "Mit Blättern"] },
+      { lvl: 2, q: "Warum wird der Nektar dicker?", correct: "Weil er Wasser verliert.", wrong: ["Weil es kalt ist.", "Weil Wachs hineinkommt.", "Weil die Bienen Mehl dazugeben."] },
+      { lvl: 3, q: "Warum machen Bienen Honig?", correct: "Als Vorrat für den Winter", wrong: ["Um ihn zu verkaufen", "Um Blüten zu füttern", "Um den Stock zu färben"] },
+    ],
+  },
 ];
 
 export const TEXTE6: TextItem[] = [

@@ -189,7 +189,7 @@ export const NT5_DEFS: ExerciseDef<ExerciseLevel>[] = [
 
   def("nt5_vergroesserung", "nt5.bio.zelle", ["Mikroskop: Vergrößerung", "Microscopio: ingrandimento"], (level, rng) => {
     const c = { type: "nt5_vergroesserung", block: "nt5.bio.zelle", level };
-    const oc = pick(rng, level === 1 ? [10] : [10, 15]);
+    const oc = pick(rng, level === 1 ? [5, 10] : [5, 10, 15, 20]);
     const ob = pick(rng, level === 1 ? [2, 4, 5, 10] : [4, 10, 20, 40]);
     return numEx(c, { oc, ob }, {
       prompt: [`Das Okular vergrößert ${oc}-fach, das Objektiv ${ob}-fach. Wie stark vergrößert das Mikroskop insgesamt?`, `L'oculare ingrandisce ${oc} volte, l'obiettivo ${ob} volte. Quanto ingrandisce in tutto il microscopio?`],
@@ -290,5 +290,10 @@ export const NT5_DEFS: ExerciseDef<ExerciseLevel>[] = [
     ["Warum müssen Wiesen regelmäßig gemäht werden?", "Perché i prati vanno falciati regolarmente?", "Sonst wachsen Büsche und Bäume und es wird Wald", ["Damit der Boden zu Eis wird", "Damit Gras verschwindet", "Damit Regen ausbleibt"], 3],
     ["Was ist ein Ökosystem?", "Che cos'è un ecosistema?", "Lebensraum mit seinen Lebewesen, die zusammenwirken", ["Ein einzelnes Tier", "Nur der Boden", "Nur die Luft"], 2],
     ["Wie nennt man Lebewesen, die sich von anderen ernähren?", "Come si chiamano gli esseri viventi che si nutrono di altri?", "Verbraucher (Konsumenten)", ["Erzeuger", "Gestein", "Gestein"], 3],
+    ["Welche Lebewesen stellen auf der Wiese selbst Nahrung her?", "Quali esseri viventi del prato producono da sé il nutrimento?", "Die grünen Pflanzen", ["Die Füchse", "Die Regenwürmer", "Die Mäuse"], 2],
+    ["Was macht der Regenwurm für den Boden?", "Che cosa fa il lombrico per il terreno?", "Er lockert ihn und macht ihn fruchtbar", ["Er macht ihn hart", "Er frisst die Wurzeln weg", "Er trocknet ihn aus"], 1],
+    ["Womit bestäubt die Biene Blüten?", "Con che cosa l'ape impollina i fiori?", "Mit Pollen, der an ihrem Körper hängt", ["Mit Wassertropfen", "Mit Erde", "Mit Wachs allein"], 1],
+    ["Wer ist in der Kette «Gras → Heuschrecke → Frosch» der Pflanzenfresser?", "Nella catena «erba → cavalletta → rana», chi è l'erbivoro?", "Die Heuschrecke", ["Der Frosch", "Das Gras", "Niemand"], 2],
+    ["Wer zersetzt abgestorbene Pflanzen?", "Chi decompone le piante morte?", "Pilze und Bakterien", ["Vögel und Hasen", "Bienen und Hummeln", "Nur die Sonne"], 3],
   ]),
 ];

@@ -147,7 +147,7 @@ test("grammatica: la forma giusta corrisponde al ricalcolo indipendente", () => 
     });
     run("plural_nouns", (ex, c) => {
       const s = String(P(ex).s);
-      const irregular: Record<string, string> = { child: "children", man: "men", woman: "women", foot: "feet", tooth: "teeth", sheep: "sheep", knife: "knives", leaf: "leaves" };
+      const irregular: Record<string, string> = { child: "children", man: "men", woman: "women", foot: "feet", tooth: "teeth", sheep: "sheep", knife: "knives", leaf: "leaves", mouse: "mice", person: "people", wife: "wives", shelf: "shelves" };
       const rule = irregular[s] ?? (/[^aeiou]y$/.test(s) ? s.slice(0, -1) + "ies" : /(s|x|ch|sh|o)$/.test(s) && s !== "photo" ? s + "es" : s + "s");
       assert.equal(c, rule);
     });

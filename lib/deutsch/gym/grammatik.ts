@@ -153,6 +153,8 @@ export const KOMPOSITA: { lvl: Lv; best: string; grund: string; art: "der" | "di
   { lvl: 2, best: "Eis", grund: "Bär", art: "der" }, { lvl: 2, best: "Bücher", grund: "Regal", art: "das" }, { lvl: 2, best: "Regen", grund: "Schirm", art: "der" },
   { lvl: 3, best: "Zeitungs", grund: "Artikel", art: "der" }, { lvl: 3, best: "Fahrrad", grund: "Weg", art: "der" }, { lvl: 3, best: "Blumen", grund: "Topf", art: "der" },
   { lvl: 3, best: "Schlaf", grund: "Zimmer", art: "das" }, { lvl: 3, best: "Auto", grund: "Bahn", art: "die" }, { lvl: 3, best: "Kuchen", grund: "Teller", art: "der" },
+  { lvl: 1, best: "Haus", grund: "Schuh", art: "der" }, { lvl: 1, best: "Schnee", grund: "Mann", art: "der" }, { lvl: 1, best: "Tisch", grund: "Decke", art: "die" },
+  { lvl: 2, best: "Turn", grund: "Halle", art: "die" }, { lvl: 2, best: "Taschen", grund: "Lampe", art: "die" }, { lvl: 3, best: "Geburtstags", grund: "Geschenk", art: "das" },
 ];
 export const komposit = (k: { best: string; grund: string }) => k.best + k.grund.toLowerCase();
 
@@ -207,6 +209,9 @@ export const KOMMA: { lvl: Lv; s: string }[] = [
   { lvl: 3, s: "Als ich nach Hause kam, war niemand da." }, { lvl: 3, s: "Obwohl er müde war, ging er zur Schule." },
   { lvl: 3, s: "Der Junge, der neben mir sitzt, heißt Ben." }, { lvl: 3, s: "Das Buch, das ich lese, ist spannend." },
   { lvl: 3, s: "Ich wollte kommen, aber ich hatte keine Zeit." }, { lvl: 3, s: "Er ist klein, aber stark." },
+  { lvl: 1, s: "Tim spielt Fußball, Tennis, Handball und Schach." }, { lvl: 1, s: "Der Zoo hat Löwen, Affen, Zebras und Robben." },
+  { lvl: 2, s: "Wir bleiben im Haus, weil es stürmt." }, { lvl: 2, s: "Ich hoffe, dass du bald kommst." },
+  { lvl: 3, s: "Bevor wir essen, waschen wir die Hände." }, { lvl: 3, s: "Die Frau, die dort wartet, ist meine Tante." },
 ];
 
 /** Punteggiatura del discorso diretto: giusta + errori tipici. */
@@ -219,4 +224,14 @@ export const REDE = [
   { lvl: 2 as Lv, ok: "„Hilfe!“, ruft Tom.", bad: ["„Hilfe“, ruft Tom.", "„Hilfe!“ ruft Tom.", "„Hilfe!“. ruft Tom."] },
   { lvl: 3 as Lv, ok: "„Heute“, sagt der Lehrer, „schreiben wir einen Test.“", bad: ["„Heute, sagt der Lehrer, schreiben wir einen Test.“", "„Heute“ sagt der Lehrer „schreiben wir einen Test.“", "„Heute“, sagt der Lehrer: „schreiben wir einen Test.“"] },
   { lvl: 3 as Lv, ok: "„Morgen“, verspricht Anna, „bringe ich das Buch mit.“", bad: ["„Morgen, verspricht Anna, bringe ich das Buch mit.“", "„Morgen“ verspricht Anna „bringe ich das Buch mit.“", "„Morgen“, verspricht Anna: „bringe ich das Buch mit.“"] },
+  { lvl: 1 as Lv, ok: "Mama ruft: „Das Essen ist fertig!“", bad: ["Mama ruft, „Das Essen ist fertig!“", "Mama ruft „Das Essen ist fertig!“", "Mama ruft: Das Essen ist fertig!"] },
+  { lvl: 1 as Lv, ok: "Tom fragt: „Darf ich mitspielen?“", bad: ["Tom fragt, „Darf ich mitspielen?“", "Tom fragt „Darf ich mitspielen?“", "Tom fragt: Darf ich mitspielen?"] },
+  { lvl: 1 as Lv, ok: "Mia sagt: „Ich habe Hunger.“", bad: ["Mia sagt, „Ich habe Hunger.“", "Mia sagt „Ich habe Hunger.“", "Mia sagt: Ich habe Hunger."] },
+  { lvl: 1 as Lv, ok: "Der Trainer ruft: „Lauft schneller!“", bad: ["Der Trainer ruft, „Lauft schneller!“", "Der Trainer ruft „Lauft schneller!“", "Der Trainer ruft: Lauft schneller!"] },
+  { lvl: 2 as Lv, ok: "„Wir sind gleich da“, sagt Papa.", bad: ["„Wir sind gleich da.“, sagt Papa.", "„Wir sind gleich da,“ sagt Papa.", "„Wir sind gleich da“ sagt Papa."] },
+  { lvl: 2 as Lv, ok: "„Mein Heft ist voll“, meint Ben.", bad: ["„Mein Heft ist voll.“, meint Ben.", "„Mein Heft ist voll,“ meint Ben.", "„Mein Heft ist voll“ meint Ben."] },
+  { lvl: 2 as Lv, ok: "„Heute scheint die Sonne“, freut sich Lea.", bad: ["„Heute scheint die Sonne.“, freut sich Lea.", "„Heute scheint die Sonne,“ freut sich Lea.", "„Heute scheint die Sonne“ freut sich Lea."] },
+  { lvl: 2 as Lv, ok: "„Wo ist mein Stift?“, fragt Jonas.", bad: ["„Wo ist mein Stift“, fragt Jonas.", "„Wo ist mein Stift?“ fragt Jonas.", "„Wo ist mein Stift?“. fragt Jonas."] },
+  { lvl: 2 as Lv, ok: "„Pass auf!“, warnt Oma.", bad: ["„Pass auf“, warnt Oma.", "„Pass auf!“ warnt Oma.", "„Pass auf!“. warnt Oma."] },
+  { lvl: 2 as Lv, ok: "„Wie spät ist es?“, will wissen Anna.", bad: ["„Wie spät ist es“, will wissen Anna.", "„Wie spät ist es?“ will wissen Anna.", "„Wie spät ist es?“. will wissen Anna."] },
 ];

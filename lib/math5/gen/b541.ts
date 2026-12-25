@@ -978,6 +978,36 @@ const EST_TEMPLATES: EstTpl[] = [
     q: t("Wie schwer ist ein Pferd ungefähr?", "Quanto pesa circa un cavallo?", "About how heavy is a horse?"),
     far: ["5 kg", "50 t", "500 t"], near: ["50 kg", "5 t", "50 t"],
   },
+  {
+    id: "milch", value: 1, unit: "l", tag: "unit-factor", correct: "1 l",
+    q: t("Wie viel passt in eine normale Milchpackung?", "Quanto contiene un normale cartone del latte?", "How much is in a normal milk carton?"),
+    far: ["1 ml", "100 l", "1000 l"], near: ["100 ml", "10 l", "100 l"],
+  },
+  {
+    id: "tafel", value: 100, unit: "g", tag: "unit-factor", correct: "100 g",
+    q: t("Wie schwer ist eine Tafel Schokolade ungefähr?", "Quanto pesa circa una tavoletta di cioccolato?", "About how heavy is a bar of chocolate?"),
+    far: ["1 g", "10 kg", "100 kg"], near: ["10 g", "1 kg", "10 kg"],
+  },
+  {
+    id: "ameise", value: 5, unit: "mm", tag: "unit-factor", correct: "5 mm",
+    q: t("Wie lang ist eine Ameise ungefähr?", "Quanto è lunga circa una formica?", "About how long is an ant?"),
+    far: ["5 m", "50 cm", "5 km"], near: ["5 cm", "50 cm", "0,05 mm"],
+  },
+  {
+    id: "bus_laenge", value: 12, unit: "m", tag: "unit-factor", correct: "12 m",
+    q: t("Wie lang ist ein Linienbus ungefähr?", "Quanto è lungo circa un autobus di linea?", "About how long is a city bus?"),
+    far: ["12 cm", "12 km", "120 m"], near: ["1,20 m", "3 m", "50 m"],
+  },
+  {
+    id: "atem", value: 1, unit: "min", tag: "unit-factor", correct: "1 min",
+    q: t("Wie lange braucht man, um bis 60 zu zählen?", "Quanto ci vuole per contare fino a 60?", "How long does it take to count to 60?"),
+    far: ["1 s", "1 h", "1 Tag"], near: ["6 s", "10 min", "1 h"],
+  },
+  {
+    id: "kind", value: 35, unit: "kg", tag: "unit-factor", correct: "35 kg",
+    q: t("Wie schwer ist ein zehnjähriges Kind ungefähr?", "Quanto pesa circa un bambino di dieci anni?", "About how heavy is a ten-year-old child?"),
+    far: ["35 g", "350 kg", "3 t"], near: ["3,5 kg", "350 kg", "100 kg"],
+  },
 ];
 
 function genEstimateSize(level: 1 | 2 | 3, rng: Rng): GenExercise {

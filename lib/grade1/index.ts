@@ -171,6 +171,12 @@ const SHAPES = [
   { glyph: "🔺", de: "Dreieck", it: "triangolo", en: "triangle", corners: 3 },
 ] as const;
 
+const THINGS = [
+  ...["⚽", "🍪", "🌕", "🪙", "🍊", "🛞"].map((g) => ({ g, shape: "circle" })),
+  ...["🎁", "🪟", "🧇", "🟨", "🧊"].map((g) => ({ g, shape: "square" })),
+  ...["🍕", "⛺", "📐", "⚠️", "🏔️"].map((g) => ({ g, shape: "triangle" })),
+];
+
 const shape: ExerciseDef<ExerciseLevel> = {
   type: "g1_shape", block: "g1", maxLevel: 3,
   name: t("Formen", "Forme", "Shapes"),
@@ -183,6 +189,15 @@ const shape: ExerciseDef<ExerciseLevel> = {
         prompt: t(`Tippe: ${so.de}`, `Tocca: ${so.it}`, `Tap: ${so.en}`),
         options: opts.map((o) => o.g), answer: opts.findIndex((o) => o.g === so.g),
         hint: t("Schau genau hin.", "Guarda bene.", "Look closely."), solution: t(so.de, so.it, so.en),
+      });
+    }
+    if (level === 2 && rng() < 0.6) {
+      const thing = pickOne(rng, THINGS), opts = shuffleArr([...SHAPES], rng);
+      return build({
+        type: "g1_shape", level, params: { thing: thing.g },
+        prompt: t("Welche Form hat das?", "Che forma ha?", "Which shape is it?"),
+        pic: { kind: "big", text: thing.g }, options: opts.map((o) => o.glyph), answer: opts.findIndex((o) => o.en === thing.shape),
+        hint: t("Fahr mit dem Finger außen herum.", "Segui il contorno con il dito.", "Trace the outline."), solution: same(SHAPES.find((o) => o.en === thing.shape)!.glyph),
       });
     }
     const s = pickOne(rng, SHAPES);
@@ -210,6 +225,14 @@ const double = def("g1_double", "g1", t("Doppelt", "Doppio", "Double"), (level, 
   // fino a 5 + 5 (e 10 + 10): oltre si passerebbe la decina
   const n = level === 1 ? ri(rng, 1, 5) : rng() < 0.2 ? 10 : ri(rng, 2, 5);
   const max = level === 1 ? 10 : 20;
+  if (level > 1 && rng() < 0.45) {
+    // la metà: l'operazione inversa, sempre con numeri pari
+    return {
+      prompt: t(`Die Hälfte von ${n * 2}`, `La metà di ${n * 2}`, `Half of ${n * 2}`),
+      ...choices(n, rng, 4, { min: 0, max: 10, deltas: [1, -1, 2, -2] }),
+      hint: t("Teile in zwei gleiche Teile.", "Dividi in due parti uguali.", "Split into two equal parts."), solution: same(`${n} + ${n} = ${n * 2}`), params: { n, half: 1 },
+    };
+  }
   return {
     prompt: t(`Das Doppelte von ${n}`, `Il doppio di ${n}`, `Double ${n}`),
     pic: level < 3 ? { kind: "sum", emoji: pickOne(rng, FRUITS), a: n, b: n, op: "+" } : { kind: "big", text: `${n} + ${n}` },

@@ -48,6 +48,8 @@ export const ABLEITEN = items([
   "3|Wer verkauft? «Verkauf» → der …=>Verkäufer|Verkeufer|Verkaufer", "3|«warm» → die …=>Wärme|Werme|Wärmme",
   "3|Mehrzahl von «Kuh»=>Kühe|Kuhe|Küe", "3|Ich bin ein Jahr ___ als du. (alt)=>älter|elter|ältter",
   "3|Mehrzahl von «Zaun»=>Zäune|Zeune|Zaune",
+  "1|Mehrzahl von «Ball»=>Bälle|Belle|Balle", "1|Mehrzahl von «Apfel»=>Äpfel|Epfel|Apfel", "1|Mehrzahl von «Nacht»=>Nächte|Nechte|Nachte",
+  "2|Mehrzahl von «Strauch»=>Sträucher|Streucher|Straucher", "2|«lang» → die …=>Länge|Lenge|Lange", "3|«Traum» → ich …=>träume|treume|traume",
 ]);
 
 /** das / dass (/ was). Il testo ha ___ al posto della parola. */
