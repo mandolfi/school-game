@@ -9,6 +9,9 @@ const LOCALE: Record<SpeechLang, string> = { de: "de-DE", it: "it-IT", en: "en-G
 export const speechSupported = () => typeof window !== "undefined" && "Audio" in window;
 
 const hasSynth = () => "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+// Il browser tiene l'audio un giorno per indirizzo: se cambia la voce, va cambiato anche questo,
+// altrimenti le frasi ripetute («Super!») continuano a suonare con quella vecchia.
+const VOICE = "piper";
 let audio: HTMLAudioElement | null = null;
 let current = 0; // numero della frase in corso: gli errori di quelle superate si ignorano
 
@@ -40,7 +43,7 @@ export function speak(text: string, lang: SpeechLang): void {
   stopSpeaking();
   const mine = ++current;
   audio ??= new Audio();
-  audio.src = `/api/tts?lang=${lang}&text=${encodeURIComponent(clean.slice(0, 600))}`;
+  audio.src = `/api/tts?v=${VOICE}&lang=${lang}&text=${encodeURIComponent(clean.slice(0, 600))}`;
   audio.play().catch((e: unknown) => {
     // NotAllowedError = manca ancora un tocco; AbortError = frase sostituita
     const name = e instanceof Error ? e.name : "";
