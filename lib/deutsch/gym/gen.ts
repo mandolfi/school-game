@@ -31,6 +31,9 @@ export const CAPS: { lvl: Lv; s: string }[] = [
   { lvl: 3, s: "Ich habe nichts [Neues] gehört." }, { lvl: 3, s: "Wir hören [Gutes] von dir." },
   { lvl: 3, s: "Zum [Glück] ist nichts [Schlimmes] passiert." }, { lvl: 3, s: "Heute [Abend] besuche ich [Oma]." },
   { lvl: 3, s: "Am [Montag] gehen wir morgens zur [Schule]." },
+  { lvl: 1, s: "Der [Vogel] baut ein [Nest] im [Baum]." }, { lvl: 1, s: "Unsere [Lehrerin] erzählt eine [Geschichte]." },
+  { lvl: 2, s: "Beim [Kochen] hört [Papa] gern [Musik]." }, { lvl: 2, s: "Das [Tanzen] bringt allen viel [Freude]." },
+  { lvl: 3, s: "Er hat etwas [Wichtiges] vergessen." }, { lvl: 3, s: "Am [Abend] gibt es viel [Leckeres]." },
 ];
 export function capsVariants(s: string): { correct: string; wrong: string[] } {
   const toks = s.split(" ");

@@ -146,7 +146,7 @@ export function grammarDefs(grade: number): ExerciseDef<ExerciseLevel>[] {
     const kind = pick(rng, who.obj ? (["subj", "poss", "obj"] as const) : (["subj", "poss"] as const));
     const sentence = kind === "subj" ? `Look at ${who.ref}. ___ ${who.be} very nice.` : kind === "poss" ? `Look at ${who.ref}. ___ name is on the list.` : `Look at ${who.ref}. I like ___.`;
     const forms = kind === "subj" ? who.subj : kind === "poss" ? who.poss : who.obj!;
-    const pool = PERSONS.map((x) => (kind === "subj" ? x.subj : kind === "poss" ? x.poss : x.obj ?? "")).filter((x) => x && x !== forms);
+    const pool = [...new Set(PERSONS.map((x) => (kind === "subj" ? x.subj : kind === "poss" ? x.poss : x.obj ?? "")))].filter((x) => x && x !== forms);
     return cloze({ type: `${p}pronouns`, block: b, level, params: { who: who.ref, kind }, sentence, correct: forms, wrong: pool,
       instr: ["Welches Pronomen passt?", "Quale pronome è adatto?", "Which pronoun fits?"],
       hint: ["he/she/it/they = wer? · his/her/its/their = wessen? · him/her/it/them = wen?", "he/she/it/they = chi? · his/her/its/their = di chi? · him/her/it/them = oggetto.", "he/she/it/they = who? · his/her/its/their = whose? · him/her/it/them = object."] }, rng);
@@ -290,6 +290,7 @@ const ARTICLES: [string, string, boolean][] = [
   ["apple", "an", false], ["orange", "an", false], ["egg", "an", false], ["elephant", "an", false], ["umbrella", "an", false], ["uncle", "an", false], ["ice cream", "an", false],
   ["dog", "a", false], ["book", "a", false], ["pencil", "a", false], ["banana", "a", false], ["house", "a", false], ["horse", "a", false],
   ["hour", "an", true], ["uniform", "a", true], ["university", "a", true], ["honest man", "an", true],
+  ["insect", "an", false], ["answer", "an", false], ["island", "an", false], ["animal", "an", false], ["old man", "an", false], ["table", "a", false], ["teacher", "a", false], ["car", "a", false], ["window", "a", false], ["garden", "a", false],
 ];
 // [singolare, plurale, plurali sbagliati, livello]
 const PLURALS: [string, string, string[], Lv][] = [
@@ -298,6 +299,9 @@ const PLURALS: [string, string, string[], Lv][] = [
   ["child", "children", ["childs", "childes", "childrens"], 2], ["man", "men", ["mans", "manes"], 2], ["woman", "women", ["womans", "womens"], 2], ["foot", "feet", ["foots", "feets"], 2],
   ["tooth", "teeth", ["tooths", "teeths"], 2], ["sheep", "sheep", ["sheeps", "sheepes"], 2], ["potato", "potatoes", ["potatos", "potatoies"], 2], ["photo", "photos", ["photoes", "photoss"], 2],
   ["knife", "knives", ["knifes", "knifs"], 3], ["leaf", "leaves", ["leafs", "leafes"], 3],
+  ["class", "classes", ["classs", "classies"], 1], ["brush", "brushes", ["brushs", "brushies"], 1], ["story", "stories", ["storys", "storyes"], 1], ["key", "keys", ["keies", "keyes"], 1],
+  ["mouse", "mice", ["mouses", "mices"], 2], ["person", "people", ["persones", "peoples"], 2], ["tomato", "tomatoes", ["tomatos", "tomatoies"], 2], ["family", "families", ["familys", "familyes"], 2],
+  ["wife", "wives", ["wifes", "wifs"], 3], ["shelf", "shelves", ["shelfs", "shelfes"], 3],
 ];
 const MODAL_MEANING: [string, string, string[]][] = [
   ["You ___ eat in the library. It's forbidden.", "mustn't", ["must", "can", "should"]],
@@ -307,18 +311,37 @@ const MODAL_MEANING: [string, string, string[]][] = [
   ["It's cold outside. You ___ take a warm jacket.", "should", ["mustn't", "can't", "needn't"]],
   ["___ I borrow your pen, please?", "Can", ["Must", "Mustn't", "Cans"]],
   ["He is a champion. He ___ swim very fast.", "can", ["mustn't", "can't", "cans"]],
+  ["Fish ___ swim. They live in water.", "can", ["can't", "mustn't", "needn't"]],
+  ["A stone ___ fly. It has no wings.", "can't", ["can", "must", "should"]],
+  ["You ___ run near the swimming pool. It is not allowed.", "mustn't", ["must", "can", "needn't"]],
+  ["Your teeth are important. You ___ brush them every day.", "should", ["mustn't", "can't", "needn't"]],
+  ["It's Sunday. You ___ get up early today.", "needn't", ["mustn't", "must", "can't"]],
+  ["It's very late. You ___ go to bed now.", "should", ["mustn't", "can't", "needn't"]],
+  ["___ you help me with this bag, please?", "Can", ["Must", "Mustn't", "Cans"]],
+  ["The baby is sleeping. You ___ shout.", "mustn't", ["must", "should", "can"]],
+  ["Cyclists ___ use a light at night. It's the law.", "must", ["mustn't", "needn't", "can't"]],
+  ["I have no money, so I ___ buy the game.", "can't", ["must", "should", "mustn't"]],
+  ["Look, I ___ stand on one leg!", "can", ["mustn't", "needn't", "cans"]],
+  ["I have a test tomorrow. I ___ learn my words.", "must", ["mustn't", "can't", "needn't"]],
+  ["We have lots of time. We ___ hurry.", "needn't", ["must", "can", "should"]],
+  ["___ I open the window? It's hot in here.", "Can", ["Must", "Needn't", "Cans"]],
 ];
 const PREPS: [string, string][] = [
   ["My birthday is ___ June.", "in"], ["School starts ___ eight o'clock.", "at"], ["We have a test ___ Monday.", "on"], ["She lives ___ Munich.", "in"],
   ["We meet ___ the bus stop.", "at"], ["The book is ___ the table.", "on"], ["I get up ___ seven o'clock.", "at"], ["We go skiing ___ winter.", "in"],
   ["They arrive ___ Friday evening.", "on"], ["I do my homework ___ the afternoon.", "in"], ["I sleep ___ night.", "at"], ["My birthday is ___ the fifth of May.", "on"],
   ["She was born ___ 2014.", "in"], ["The picture is ___ the wall.", "on"],
+  ["We have no school ___ Sunday.", "on"], ["The film starts ___ half past six.", "at"], ["It often snows ___ January.", "in"], ["My cousins live ___ London.", "in"], ["There is a clock ___ the wall.", "on"], ["Let's meet ___ noon.", "at"], ["I play tennis ___ Tuesdays.", "on"], ["The leaves fall ___ autumn.", "in"], ["He is waiting ___ the door.", "at"], ["Put your pen ___ the desk.", "on"],
 ];
 const PERSONS: { ref: string; subj: string; poss: string; obj?: string; be: string }[] = [
   { ref: "my brother Tom", subj: "He", poss: "His", obj: "him", be: "is" },
   { ref: "my sister Anna", subj: "She", poss: "Her", obj: "her", be: "is" },
   { ref: "my parents", subj: "They", poss: "Their", obj: "them", be: "are" },
   { ref: "the school", subj: "It", poss: "Its", obj: "it", be: "is" },
+  { ref: "my friends", subj: "They", poss: "Their", obj: "them", be: "are" },
+  { ref: "my grandpa", subj: "He", poss: "His", obj: "him", be: "is" },
+  { ref: "Mrs Brown", subj: "She", poss: "Her", obj: "her", be: "is" },
+  { ref: "the new computer", subj: "It", poss: "Its", obj: "it", be: "is" },
 ];
 // [aggettivo, comparativo, superlativo, livello]
 const ADJ: [string, string, string, Lv][] = [

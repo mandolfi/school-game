@@ -14,7 +14,7 @@ export interface PickOpts {
 }
 
 /** Identità di un esercizio per non ripeterlo: stesso tipo, stessa domanda, stessi dati. */
-export const exerciseKey = (ex: GenExercise) => `${ex.type}|${ex.prompt.de}|${JSON.stringify(ex.params)}`;
+export const exerciseKey = (ex: GenExercise) => `${ex.type}|${ex.prompt.de}|${JSON.stringify(ex.params)}|${JSON.stringify(ex.pic ?? null)}`;
 
 /**
  * Picks a random exercise the UI can show and the server can grade: no visuals

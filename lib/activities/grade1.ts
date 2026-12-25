@@ -60,8 +60,8 @@ const count = act("g1_act_count", T("Leg die Menge|Componi la quantità"), (leve
 });
 
 const coins = act("g1_act_coins", T("Münzen legen|Componi con le monete"), (level, rng) => {
-  const target = level === 1 ? ri(rng, 2, 5) : ri(rng, 4, 10);
-  const values = level === 1 ? [1, 1, 1, 1, 2, 2] : [1, 1, 1, 2, 2, 2, 5];
+  const target = level === 1 ? ri(rng, 2, 5) : level === 2 ? ri(rng, 4, 10) : ri(rng, 6, 18);
+  const values = level === 1 ? [1, 1, 1, 1, 2, 2] : level === 2 ? [1, 1, 1, 2, 2, 2, 5] : [1, 1, 1, 2, 2, 2, 5, 10];
   return {
     interaction: { kind: "compose", target, unit: "€", tokens: values.map((v) => ({ value: v, label: `${v} €` })) },
     prompt: T(`Leg ${target} €!|Metti ${target} €!`),
@@ -95,10 +95,10 @@ const deMatch = act("de1_act_match", T("Wort und Bild verbinden|Collega parola e
   };
 });
 
-const SPELL = ["Maus", "Haus", "Hase", "Nase", "Rose", "Hose", "Kuh", "Ente", "Ball", "Auto", "Baum", "Mond", "Hund", "Eis", "Ei", "Bär", "Igel"];
+const SPELL = ["Maus", "Haus", "Hase", "Nase", "Rose", "Hose", "Kuh", "Ente", "Ball", "Auto", "Baum", "Mond", "Hund", "Eis", "Ei", "Bär", "Igel", "Uhr", "Fisch", "Katze", "Sonne", "Apfel", "Brot", "Zahn", "Löwe", "Pilz", "Biene", "Birne", "Wolke", "Socke", "Schuh"];
 const word = (w: string): PicWord => PICS.find((p) => p.w === w)!;
 const deOrder = act("de1_act_order", T("Wörter bauen|Costruisci la parola"), (level, rng) => {
-  const p = word(one(rng, SPELL.filter((w) => (level === 1 ? w.length <= 3 || w === "Ente" : level === 2 ? w.length === 4 : w.length >= 4))));
+  const p = word(one(rng, SPELL.filter((w) => (level === 1 ? w.length <= 3 || w === "Ente" : level === 2 ? w.length === 4 : w.length >= 4 && w.length <= 6))));
   return {
     interaction: orderIx(rng, p.w.split("").map(same)),
     prompt: T(`Bau das Wort: ${p.e}|Costruisci la parola: ${p.e}`), say: T(`Schreib das Wort ${p.w}.|Scrivi la parola ${p.w}.`),
@@ -137,6 +137,11 @@ const CYCLES = [
   ["Montag|lunedì", "Dienstag|martedì", "Mittwoch|mercoledì", "Donnerstag|giovedì", "Freitag|venerdì", "Samstag|sabato", "Sonntag|domenica"],
   ["Frühling 🌷|primavera 🌷", "Sommer ☀️|estate ☀️", "Herbst 🍂|autunno 🍂", "Winter ⛄|inverno ⛄"],
   ["Morgen 🌅|mattina 🌅", "Mittag 🌞|mezzogiorno 🌞", "Abend 🌇|sera 🌇", "Nacht 🌙|notte 🌙"],
+  ["Aufstehen ⏰|alzarsi ⏰", "Frühstücken 🥣|fare colazione 🥣", "Zur Schule gehen 🎒|andare a scuola 🎒", "Mittagessen 🍝|pranzare 🍝", "Schlafen 🛏️|dormire 🛏️"],
+  ["Samen 🌰|seme 🌰", "Keim 🌱|germoglio 🌱", "Pflanze 🌿|pianta 🌿", "Blüte 🌸|fiore 🌸"],
+  ["Ei 🥚|uovo 🥚", "Raupe 🐛|bruco 🐛", "Puppe 🟤|crisalide 🟤", "Schmetterling 🦋|farfalla 🦋"],
+  ["Hände nass machen 💧|bagnare le mani 💧", "Seife nehmen 🧼|prendere il sapone 🧼", "Abspülen 🚿|risciacquare 🚿", "Abtrocknen 🧻|asciugare 🧻"],
+  ["Baby 👶|neonato 👶", "Kind 🧒|bambino 🧒", "Erwachsener 🧑|adulto 🧑", "Opa 👴|nonno 👴"],
 ];
 const hsuOrder = act("hsu1_act_order", T("Die richtige Reihenfolge|L'ordine giusto"), (level, rng) => {
   const i = ri(rng, 0, CYCLES.length - 1), list = CYCLES[i];

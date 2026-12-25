@@ -27,9 +27,9 @@ interface Dash {
   today: { xp: number; playMinutes: number; xpToThreshold: number; rule: { thresholdXp: number; basePlayMin: number; rewardKind: RewardKind; rewardText: string } };
   goals: Goal[]; focus: { type: string; name: Record<string, string>; correct: number; target: number; done: boolean } | null; totalXp: number; level: number; nextAt: number | null;
 }
-interface StepResult { id: string; correct: number; total: number; need: number; justPassed: boolean }
+interface StepResult { id: string; correct: number; total: number; need: number; justPassed: boolean; review: "going" | "ok" | "retry" | null }
 interface Feedback { correct: boolean; xp: number; reason: string; step: StepResult | null }
-interface Path { subjects: MapSubject[]; openTypes: string[] | null }
+interface Path { subjects: MapSubject[]; openTypes: string[] | null; newLeft?: number | null }
 /** Quanti esercizi recenti non si ripropongono. */
 const SEEN_MAX = 60;
 
@@ -164,7 +164,8 @@ export default function ChildHome() {
     setStreak(s);
     if (s >= 3 && level < 3) { setLevel((level + 1) as ExerciseLevel); setStreak(0); }
     if (!r.data!.correct && level > 1 && s === 0) setLevel((Math.max(1, level - 1)) as ExerciseLevel);
-    await Promise.all([refresh(), r.data!.step?.justPassed ? loadPath() : null]);
+    const st = r.data!.step;
+    await Promise.all([refresh(), st && (st.justPassed || st.review === "ok" || st.review === "retry") ? loadPath() : null]);
   }
 
   function onNumber(e: FormEvent) {
@@ -186,7 +187,9 @@ export default function ChildHome() {
   const reward = td.rule.rewardKind;
   const rewardNow = isScreenReward(reward) ? `${REWARD_ICON[reward]} ${td.playMinutes} min` : `${REWARD_ICON[reward]} ${td.rule.rewardText}`;
   const subjectOf = (type: string): Subject => findTopic(grade.current, type)?.subject ?? "math";
-  const passed = !!fb?.step?.justPassed;
+  const review = fb?.step?.review;
+  const passed = !!fb?.step?.justPassed || review === "ok" || review === "retry";
+  const dots = step?.due ? 5 : 8;
   const after = () => {
     if (passed) { leaveStep(); reset(); setView("map"); next(1); } else next(level);
   };
@@ -197,12 +200,12 @@ export default function ChildHome() {
         <b>{step.title[lang]}</b>
         {!step.trophy && <button type="button" className="ghost small" aria-label={t("lesson.open")} onClick={() => setView("lesson")}>💡</button>}
       </div>
-      <div className="step-progress" role="img" aria-label={`${stepCount?.correct ?? 0} / 8`}>
-        {Array.from({ length: 8 }, (_, i) => <i key={i} className={i < (stepCount?.correct ?? 0) ? "on" : ""} />)}
+      <div className="step-progress" role="img" aria-label={`${stepCount?.correct ?? 0} / ${dots}`}>
+        {Array.from({ length: dots }, (_, i) => <i key={i} className={i < (stepCount?.correct ?? 0) ? "on" : ""} />)}
       </div>
     </div>
   );
-  const passedBox = passed && <p className="notice" role="status">🎉 {t("kid.stepPassed")}</p>;
+  const passedBox = passed && <p className="notice" role="status">{review === "retry" ? `🔁 ${t("kid.reviewRetry")}` : `🎉 ${t(review === "ok" ? "kid.reviewOk" : "kid.stepPassed")}`}</p>;
   const activity = ex.interaction && (
     <Activity key={`${ex.type}-${cur.seed}`} ex={ex} disabled={busy || !!fb} onDone={(r) => submit(0, r)} />
   );
@@ -283,7 +286,7 @@ export default function ChildHome() {
       {view === "lesson" && step && <Lesson key={step.id} grade={me.grade} step={step} onStart={startStep} onClose={endTopic} />}
       {view === "map" && !picker && path && (() => {
         const p = path.subjects.find((x) => x.subject === subject);
-        return p ? <section className="card"><PathMap path={p} onOpen={openStep} /></section> : null;
+        return p ? <section className="card"><PathMap path={p} newLeft={path.newLeft ?? null} onOpen={openStep} /></section> : null;
       })()}
       {little ? (
         <>
