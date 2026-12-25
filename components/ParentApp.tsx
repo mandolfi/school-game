@@ -107,6 +107,7 @@ export default function ParentApp() {
         </section>
       )}
       <Invite />
+      <p className="muted"><small>{t("parent.voiceCredit")}</small></p>
     </>
   );
 }

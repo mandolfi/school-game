@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
-  // voce di riserva (/api/tts): il file .wasm deve restare un file accanto al codice
-  serverExternalPackages: ["espeak-ng"],
-  outputFileTracingIncludes: { "/api/tts": ["./node_modules/espeak-ng/dist/**"] },
+  // voce (/api/tts): libreria nativa e modelli restano file accanto al codice
+  serverExternalPackages: ["sherpa-onnx-node"],
+  outputFileTracingIncludes: { "/api/tts": ["./voices/**", "./node_modules/sherpa-onnx-node/**", "./node_modules/sherpa-onnx-linux-x64/**"] },
 };
 export default nextConfig;

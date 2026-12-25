@@ -1,4 +1,5 @@
 node_modules/
+voices/
 .next/
 next-env.d.ts
 *.tsbuildinfo
