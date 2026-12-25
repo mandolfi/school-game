@@ -1,27 +1,28 @@
-import ESpeak from "espeak-ng";
 import { childClaims, fail } from "@/lib/http";
+import type { VoiceLang } from "@/lib/tts-text";
+import { synthesize } from "@/lib/voice";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const VOICES: Record<string, string> = { de: "de", it: "it", en: "en-gb" };
+const isVoice = (v: string): v is VoiceLang => v === "de" || v === "it" || v === "en";
 
 /**
- * Voce di riserva per i dispositivi dove quella del browser non parte (CR-11):
- * eSpeak NG (GPL, usato solo sul server) genera un WAV. Solo per un bambino connesso.
+ * Lettura ad alta voce (CR-11): voce neurale Piper sul server, uguale su tutti i dispositivi.
+ * Solo per un bambino connesso. `?probe=1` controlla che le voci funzionino (mai in produzione).
  */
 export async function GET(request: Request) {
-  if (!(await childClaims())) return fail("unauthorized");
   const q = new URL(request.url).searchParams;
-  const voice = VOICES[q.get("lang") ?? ""];
-  const text = (q.get("text") ?? "").replace(/[\u0000-\u001f]/g, " ").trim();
-  if (!voice || !text || text.length > 600) return fail("invalid_input");
+  const probe = q.get("probe") === "1" && process.env.VERCEL_ENV !== "production";
+  if (!probe && !(await childClaims())) return fail("unauthorized");
+  const lang = q.get("lang") ?? "";
+  const text = probe ? "Hallo" : (q.get("text") ?? "").trim();
+  if (!isVoice(lang) || !text || text.length > 600) return fail("invalid_input");
   try {
-    // «--» chiude le opzioni: il testo non può essere letto come un comando
-    const m = await ESpeak({ arguments: ["-w", "out.wav", "-v", voice, "-s", "135", "-p", "60", "--", text], print() {}, printErr() {} });
-    const wav = m.FS.readFile("out.wav") as Uint8Array;
-    return new Response(new Uint8Array(wav), { headers: { "content-type": "audio/wav", "cache-control": "private, max-age=86400" } });
-  } catch {
+    const audio = await synthesize(text, lang);
+    return new Response(audio, { headers: { "content-type": "audio/wav", "cache-control": "private, max-age=86400" } });
+  } catch (err) {
+    console.error("tts:", err instanceof Error ? err.message : "errore");
     return fail("internal_error");
   }
 }

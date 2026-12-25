@@ -139,8 +139,8 @@ export default function ChildHome() {
 
   useEffect(() => {
     const on = () => { touched.current = true; unlockAudio(); };
-    window.addEventListener("pointerdown", on, { once: true });
-    return () => { window.removeEventListener("pointerdown", on); stopSpeaking(); };
+    window.addEventListener("pointerup", on, { once: true });
+    return () => { window.removeEventListener("pointerup", on); stopSpeaking(); };
   }, []);
   // Classi 1–2: la domanda viene letta da sola (dopo il primo tocco); classi 3–4: lettura col pulsante 🔊.
   const autoRead = !!me && me.grade <= 2;
