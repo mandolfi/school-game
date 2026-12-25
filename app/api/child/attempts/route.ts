@@ -17,6 +17,8 @@ export async function POST(request: Request) {
       level: Number(body.level),
       seed: Number(body.seed),
       answer: Number(body.answer),
+      response: typeof body.response === "string" ? body.response : undefined,
+      stepId: str(body.stepId) || undefined,
       durationMs: Number(body.durationMs),
     });
     return ok(result);

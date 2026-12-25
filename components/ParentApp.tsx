@@ -8,12 +8,13 @@ import XpBar from "@/components/XpBar";
 import { AVATAR_EMOJI, AVATAR_KEYS } from "@/lib/avatars";
 import Rich from "@/components/Rich";
 import { useI18n } from "@/components/I18nProvider";
-import { QRCodeSVG } from "qrcode.react";
+import KidSettings, { DeviceList, RewardSelect, type DeviceRow, type Kid, type Run } from "@/components/ParentKid";
+import { REWARD_ICON, type RewardKind } from "@/lib/economy";
 import { api, errorText, type ApiResult } from "@/lib/client-api";
 import type { MessageKey } from "@/lib/i18n/messages";
 
 interface Family { family: { id: string; name: string }; parents: { id: string; name: string | null }[]; children: unknown[] }
-interface Goal { id: string; label: string; targetXp: number; period: string; reward: string; xp: number; achieved: boolean; deliveredAt: string | null; childId: string | null }
+interface Goal { id: string; kind: RewardKind; label: string; targetXp: number; period: string; reward: string; xp: number; achieved: boolean; deliveredAt: string | null; childId: string | null }
 interface Today { xp: number; playMinutes: number; xpToThreshold: number; activeSeconds: number }
 interface ChildDash {
   child: { id: string; nickname: string; avatar: string; grade: number };
@@ -24,7 +25,6 @@ interface ChildDash {
   errorTags: { tag: string; count: number }[];
   goals: Goal[];
 }
-interface Rule { thresholdXp: number; basePlayMin: number; perXpPlayMin: number; proportionalBelow: boolean; dailyXpCap: number }
 
 const min = (s: number) => Math.round(s / 60);
 const fmt = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
@@ -38,7 +38,7 @@ export default function ParentApp() {
   const { t } = useI18n();
   const [fam, setFam] = useState<Family | null | undefined>(undefined);
   const [dash, setDash] = useState<ChildDash[]>([]);
-  const [rule, setRule] = useState<Rule | null>(null);
+  const [devices, setDevices] = useState<DeviceRow[]>([]);
   const [fatal, setFatal] = useState<string | null>(null);
   const action = useAction();
 
@@ -54,27 +54,29 @@ export default function ParentApp() {
     if (!f.ok) { setFatal(errorText(f.error, t)); return; }
     setFam(f.data!.family);
     if (f.data!.family) {
-      const [d, r] = await Promise.all([
+      const [d, dv] = await Promise.all([
         api<{ children: ChildDash[] }>("/api/family/dashboard"),
-        api<{ rule: Rule }>("/api/family/rule"),
+        api<{ devices: DeviceRow[] }>("/api/family/devices"),
       ]);
       if (d.ok) setDash(d.data!.children);
-      if (r.ok) setRule(r.data!.rule);
+      if (dv.ok) setDevices(dv.data!.devices);
     }
   }, [t]);
   useEffect(() => { void load(); }, [load]);
 
-  async function run(fn: () => Promise<ApiResult<unknown>>, okKey: MessageKey) {
+  const run: Run = async (fn: () => Promise<ApiResult<unknown>>, okKey: MessageKey) => {
     const r = await fn();
     action.set({ text: r.ok ? t(okKey) : errorText(r.error, t), ok: r.ok });
     if (r.ok) await load();
     return r.ok;
-  }
+  };
 
   if (fatal) return <p className="notice bad">{fatal}</p>;
   if (fam === undefined) return <div className="center"><Mascot mood="think" size={110} /><p className="muted">{t("common.loading")}</p></div>;
   if (!fam) return <Onboarding onDone={load} />;
 
+  const kids: Kid[] = dash.map((d) => d.child);
+  const shared = devices.filter((d) => !d.child_id);
   return (
     <>
       <Brand right={<button className="ghost small" onClick={async () => { await authClient.signOut(); window.location.assign("/"); }}>{t("common.logout")}</button>} />
@@ -85,7 +87,9 @@ export default function ParentApp() {
       {action.msg && <p className={`notice ${action.msg.ok ? "" : "bad"}`} role="status">{action.msg.text}</p>}
 
       {dash.length === 0 && <div className="card center"><p>{t("parent.noKids")}</p></div>}
-      {dash.map((d) => <ChildCard key={d.child.id} d={d} onDeliver={(id) =>
+      {dash.map((d) => <ChildCard key={d.child.id} d={d}
+        settings={<KidSettings child={d.child} kids={kids} devices={devices} run={run} reload={load} />}
+        onDeliver={(id) =>
         run(() => api(`/api/family/goals/${id}`, "PATCH", { action: "deliver" }), "parent.ok.delivered")}
         onRemove={(id) => run(() => api(`/api/family/goals/${id}`, "DELETE"), "parent.ok.goalRemoved")}
         onGrade={(id, grade) => run(() => api(`/api/family/children/${id}`, "PATCH", { grade }), "parent.ok.gradeSaved")}
@@ -95,9 +99,14 @@ export default function ParentApp() {
       <AddGoal kids={dash.map((d) => d.child)} onAdd={(b) => run(() => api("/api/family/goals", "POST", b), "parent.ok.goalCreated")} />
       <AddChild onAdd={(b) => run(() => api("/api/family/children", "POST", b), "parent.ok.childAdded")} />
       <MailLink />
-      <Devices onRevoked={(id) => run(() => api(`/api/family/devices/${id}`, "DELETE"), "parent.ok.deviceRevoked")} />
+      {shared.length > 0 && (
+        <section className="card stack">
+          <h2>📱 {t("parent.devicesShared")}</h2>
+          <p className="muted">{t("parent.devicesSharedText")}</p>
+          <DeviceList devices={shared} kids={kids} run={run} reload={load} />
+        </section>
+      )}
       <Invite />
-      {rule && <RuleEditor rule={rule} onSave={(r) => run(() => api("/api/family/rule", "PUT", r), "parent.ok.ruleSaved")} />}
     </>
   );
 }
@@ -151,7 +160,7 @@ function GradeSelect({ value, onChange }: { value: number; onChange: (n: number)
   );
 }
 
-function ChildCard({ d, onDeliver, onRemove, onGrade, onReinforce, onUnreinforce }: { d: ChildDash; onDeliver: (id: string) => void; onRemove: (id: string) => void; onGrade: (childId: string, grade: number) => void; onReinforce: (childId: string, type: string) => void; onUnreinforce: (childId: string) => void }) {
+function ChildCard({ d, settings, onDeliver, onRemove, onGrade, onReinforce, onUnreinforce }: { d: ChildDash; settings: React.ReactNode; onDeliver: (id: string) => void; onRemove: (id: string) => void; onGrade: (childId: string, grade: number) => void; onReinforce: (childId: string, type: string) => void; onUnreinforce: (childId: string) => void }) {
   const { t, lang } = useI18n();
   const pct = Math.min(100, (d.today.xp / Math.max(1, d.today.xp + d.today.xpToThreshold)) * 100);
   return (
@@ -187,7 +196,7 @@ function ChildCard({ d, onDeliver, onRemove, onGrade, onReinforce, onUnreinforce
       <h3>🏆 {t("parent.goals")}</h3>
       {d.goals.length === 0 ? <p className="muted">{t("parent.noGoals")}</p> : d.goals.map((g) => (
         <div key={g.id} className={`goal ${g.achieved ? "done" : ""}`}>
-          <div className="gift" aria-hidden>{g.deliveredAt ? "✅" : g.achieved ? "🎉" : "🎁"}</div>
+          <div className="gift" aria-hidden>{g.deliveredAt ? "✅" : g.achieved ? "🎉" : REWARD_ICON[g.kind]}</div>
           <div className="stack" style={{ gap: ".35rem" }}>
             <div className="t">{g.label} → <span>{g.reward}</span> <span className="muted">({g.period === "week" ? t("parent.periodWeek") : t("parent.periodTotal")}: {fmt(g.xp)}/{g.targetXp} XP)</span></div>
             <XpBar pct={(g.xp / g.targetXp) * 100} tone={g.achieved ? "ok" : "goal"} label={g.label} />
@@ -199,6 +208,7 @@ function ChildCard({ d, onDeliver, onRemove, onGrade, onReinforce, onUnreinforce
           </div>
         </div>
       ))}
+      {settings}
     </section>
   );
 }
@@ -238,9 +248,10 @@ function AddGoal({ kids, onAdd }: { kids: { id: string; nickname: string }[]; on
   const [targetXp, setTargetXp] = useState(100);
   const [period, setPeriod] = useState("total");
   const [reward, setReward] = useState("");
+  const [kind, setKind] = useState<RewardKind>("custom");
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (await onAdd({ childId: childId || null, label, targetXp, period, reward })) { setLabel(""); setReward(""); }
+    if (await onAdd({ childId: childId || null, label, targetXp, period, reward, kind })) { setLabel(""); setReward(""); }
   }
   return (
     <form className="card form-grid" onSubmit={submit}>
@@ -251,87 +262,14 @@ function AddGoal({ kids, onAdd }: { kids: { id: string; nickname: string }[]; on
       <label>XP<input type="number" min={1} value={targetXp} onChange={(e) => setTargetXp(Number(e.target.value))} /></label>
       <label>{t("parent.period")}<select value={period} onChange={(e) => setPeriod(e.target.value)}>
         <option value="total">{t("parent.periodTotal")}</option><option value="week">{t("parent.periodWeek")}</option></select></label>
+      <label>{t("parent.rewardKind")}<RewardSelect value={kind} onChange={setKind} /></label>
       <label>{t("parent.reward")}<input required maxLength={60} value={reward} onChange={(e) => setReward(e.target.value)} placeholder={t("parent.rewardPlaceholder")} /></label>
       <button className="sun full">{t("parent.createGoal")}</button>
     </form>
   );
 }
 
-interface DeviceRow { id: string; label: string | null; created_at: string; last_seen_at: string | null }
 interface Issued { code: string; emailed: boolean; emailError?: boolean; emailErrorReason?: string }
-
-function PairShare({ code }: { code: string }) {
-  const { t } = useI18n();
-  const [copied, setCopied] = useState(false);
-  const link = `${window.location.origin}/abbina#code=${encodeURIComponent(code)}`;
-  return (
-    <div className="stack center">
-      <div style={{ background: "#fff", padding: 12, borderRadius: 12, lineHeight: 0 }}>
-        <QRCodeSVG value={link} size={180} />
-      </div>
-      <div className="row">
-        <a className="btn mint" target="_blank" rel="noreferrer"
-          href={`https://wa.me/?text=${encodeURIComponent(`${t("parent.pairShareText")} ${link}`)}`}>{t("parent.pairShare")}</a>
-        <button type="button" onClick={async () => {
-          await navigator.clipboard?.writeText(link).catch(() => undefined); setCopied(true);
-        }}>{copied ? t("parent.pairCopied") : t("parent.pairCopy")}</button>
-      </div>
-    </div>
-  );
-}
-
-function Devices({ onRevoked }: { onRevoked: (id: string) => Promise<boolean> }) {
-  const { t, lang } = useI18n();
-  const [devices, setDevices] = useState<DeviceRow[]>([]);
-  const [email, setEmail] = useState("");
-  const [consent, setConsent] = useState(false);
-  const [issued, setIssued] = useState<Issued | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const reload = useCallback(async () => {
-    const r = await api<{ devices: DeviceRow[] }>("/api/family/devices");
-    if (r.ok) setDevices(r.data!.devices);
-  }, []);
-  useEffect(() => { void reload(); }, [reload]);
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    const r = await api<Issued>("/api/family/pairings", "POST",
-      email.trim() ? { email: email.trim(), consent, lang } : {});
-    if (r.ok) { setIssued(r.data!); setErr(null); setEmail(""); setConsent(false); } else { setIssued(null); setErr(errorText(r.error, t)); }
-  }
-  return (
-    <section className="card stack">
-      <h2>📱 {t("parent.devices")}</h2>
-      <p className="muted"><Rich text={t("parent.devicesText")} /></p>
-      <form className="stack" onSubmit={submit}>
-        <h3>{t("parent.pairNew")}</h3>
-        <label>{t("parent.pairEmail")}<input type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        {email.trim() && (
-          <label className="check">
-            <input type="checkbox" checked={consent} required onChange={(e) => setConsent(e.target.checked)} />
-            {t("parent.pairConsent")}
-          </label>
-        )}
-        <button className="mint">{email.trim() ? t("parent.pairSend") : t("parent.pairGen")}</button>
-      </form>
-      {issued && (
-        <div className="stack">
-          <p>{t("parent.pairInfo", { min: 60 })} <b className="chip sun">{issued.code}</b>
-            {issued.emailed && <> · {t("parent.mailSent")}</>}
-            {issued.emailError && <> · {t("parent.mailFailed")} <small className="muted">({issued.emailErrorReason})</small></>}</p>
-          <PairShare code={issued.code} />
-        </div>
-      )}
-      {err && <p className="err">{err}</p>}
-      <h3>{t("parent.deviceList")}</h3>
-      {devices.length === 0 ? <p className="muted">{t("parent.deviceNone")}</p> : (
-        <ul className="weak">{devices.map((d) => (
-          <li key={d.id} className="row">{d.label || t("parent.deviceUnnamed")} · {new Date(d.created_at).toLocaleDateString(lang)}{" "}
-            <button className="danger small" onClick={async () => { if (await onRevoked(d.id)) void reload(); }}>{t("parent.deviceRevoke")}</button></li>
-        ))}</ul>
-      )}
-    </section>
-  );
-}
 
 interface MailState { available: boolean; connected: boolean; email: string | null }
 
@@ -399,27 +337,6 @@ function Invite() {
         {issued.emailed && <> · {t("parent.mailSent")}</>}
         {issued.emailError && <> · {t("parent.mailFailed")} <small className="muted">({issued.emailErrorReason})</small></>}</p>}
       {err && <p className="err">{err}</p>}
-    </form>
-  );
-}
-
-function RuleEditor({ rule, onSave }: { rule: Rule; onSave: (r: Rule) => void }) {
-  const { t } = useI18n();
-  const [r, setR] = useState(rule);
-  const num = (k: keyof Rule) => (e: React.ChangeEvent<HTMLInputElement>) => setR({ ...r, [k]: Number(e.target.value) });
-  return (
-    <form className="card form-grid" onSubmit={(e) => { e.preventDefault(); onSave(r); }}>
-      <h2 className="full">⚙️ {t("parent.rule")}</h2>
-      <label>{t("parent.rule.threshold")}<input type="number" min={1} value={r.thresholdXp} onChange={num("thresholdXp")} /></label>
-      <label>{t("parent.rule.baseMin")}<input type="number" min={0} value={r.basePlayMin} onChange={num("basePlayMin")} /></label>
-      <label>{t("parent.rule.perXp")}<input type="number" min={0} step="0.5" value={r.perXpPlayMin} onChange={num("perXpPlayMin")} /></label>
-      <label>{t("parent.rule.cap")}<input type="number" min={1} value={r.dailyXpCap} onChange={num("dailyXpCap")} /></label>
-      <label className="check full">
-        <input type="checkbox" checked={r.proportionalBelow} onChange={(e) => setR({ ...r, proportionalBelow: e.target.checked })} />
-        {t("parent.rule.proportional")}
-      </label>
-      <p className="muted full">{t("parent.rule.note")}</p>
-      <button className="sun full">{t("parent.saveRule")}</button>
     </form>
   );
 }

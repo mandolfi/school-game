@@ -1,22 +1,18 @@
 import type { Db } from "./db.ts";
 import {
-  cxpFor, dayKey, DEFAULT_RULE, MAX_ATTEMPT_SECONDS, MAX_ATTEMPTS_PER_EXERCISE, MIN_DURATION_MS,
-  parseRule, playMinutes, type DailyRule,
+  cxpFor, dayKey, DEFAULT_RULE, GUESS_FAST_MS, GUESS_WINDOW, GUESS_WRONG, MAX_ATTEMPT_SECONDS,
+  MAX_ATTEMPTS_PER_EXERCISE, MIN_DURATION_MS, parseRule, playMinutes, TYPE_FULL_PER_DAY, type DailyRule,
 } from "./economy.ts";
 import { FamilyError } from "./family.ts";
 import { diagnoseGen, generateAtLevel, isCorrect, type ExerciseLevel } from "./math5/exercise-types.ts";
-import { findDef } from "./math5/gen/index.ts";
 import { seededRng } from "./math5/math.ts";
-import { isPrimaryGrade } from "./grade1/index.ts";
-import { findGym68Def } from "./gym68/index.ts";
-import { findPrimaryDef } from "./primary/index.ts";
-import { findHsuDef } from "./hsu/index.ts";
-import { findSubjectDef } from "./subjects/index.ts";
-import { findUpperDef, isUpperGrade } from "./gym9/index.ts";
+import { checkResponse } from "./activities/check.ts";
+import { findAnyDef } from "./topics.ts";
+import { pathAccess, recordStepResult } from "./path/state.ts";
 
 export interface ChildScope { childId: string; familyId: string }
 
-export type AwardReason = "ok" | "too_fast" | "repeat" | "daily_cap" | "incorrect";
+export type AwardReason = "ok" | "too_fast" | "repeat" | "daily_cap" | "incorrect" | "guessing" | "locked";
 
 export interface AttemptInput {
   exerciseType: string;
@@ -24,6 +20,10 @@ export interface AttemptInput {
   seed: number;
   /** numeric answer, or option index for multiple choice */
   answer: number;
+  /** interactive activities: what the child built (see lib/activities/check.ts) */
+  response?: string;
+  /** path step this answer belongs to (grades with a path) */
+  stepId?: string;
   durationMs: number;
 }
 
@@ -37,21 +37,38 @@ export interface TodayStatus {
   rule: DailyRule;
 }
 
-export async function getRule(db: Db, familyId: string): Promise<DailyRule> {
+/** The child's own rule, else the family rule, else the default. */
+export async function getRule(db: Db, familyId: string, childId?: string): Promise<DailyRule> {
+  if (childId) {
+    const own = await db.query<{ params: unknown }>(
+      "SELECT params FROM mt_child_rules WHERE child_id = $1 AND family_id = $2", [childId, familyId]);
+    const rule = own[0] && parseRule(own[0].params);
+    if (rule) return rule;
+  }
   const rows = await db.query<{ params: unknown }>("SELECT params FROM mt_rules WHERE family_id = $1", [familyId]);
   return (rows[0] && parseRule(rows[0].params)) || DEFAULT_RULE;
 }
 
-export async function setRule(db: Db, familyId: string, userId: string, raw: unknown): Promise<DailyRule> {
+export async function setRule(db: Db, familyId: string, userId: string, raw: unknown, childId?: string): Promise<DailyRule> {
   const rule = parseRule(raw);
   if (!rule) throw new FamilyError("invalid_input");
-  await db.query(
-    `INSERT INTO mt_rules (family_id, params, updated_by) VALUES ($1, $2::jsonb, $3)
-     ON CONFLICT (family_id) DO UPDATE SET params = EXCLUDED.params, updated_by = EXCLUDED.updated_by, updated_at = now()`,
-    [familyId, JSON.stringify(rule), userId]);
+  if (childId) {
+    const child = await db.query(
+      "SELECT 1 FROM mt_children WHERE id = $1 AND family_id = $2 AND archived_at IS NULL", [childId, familyId]);
+    if (!child[0]) throw new FamilyError("not_found");
+    await db.query(
+      `INSERT INTO mt_child_rules (child_id, family_id, params, updated_by) VALUES ($1, $2, $3::jsonb, $4)
+       ON CONFLICT (child_id) DO UPDATE SET params = EXCLUDED.params, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+      [childId, familyId, JSON.stringify(rule), userId]);
+  } else {
+    await db.query(
+      `INSERT INTO mt_rules (family_id, params, updated_by) VALUES ($1, $2::jsonb, $3)
+       ON CONFLICT (family_id) DO UPDATE SET params = EXCLUDED.params, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+      [familyId, JSON.stringify(rule), userId]);
+  }
   await db.query(
     "INSERT INTO mt_audit_log (family_id, actor_user_id, action, details) VALUES ($1, $2, 'rule.update', $3::jsonb)",
-    [familyId, userId, JSON.stringify(rule)]);
+    [familyId, userId, JSON.stringify({ ...rule, childId })]);
   return rule;
 }
 
@@ -68,7 +85,7 @@ async function familyClock(db: Db, familyId: string, now: Date) {
  */
 export async function todayStatus(db: Db, scope: ChildScope, now = new Date()): Promise<TodayStatus> {
   const day = await familyClock(db, scope.familyId, now);
-  const rule = await getRule(db, scope.familyId);
+  const rule = await getRule(db, scope.familyId, scope.childId);
   const xpRow = (await db.query<{ cxp: string | null }>(
     "SELECT COALESCE(SUM(delta_cxp), 0) AS cxp FROM mt_xp_ledger WHERE child_id = $1 AND family_id = $2 AND day = $3",
     [scope.childId, scope.familyId, day]))[0];
@@ -87,35 +104,36 @@ export async function todayStatus(db: Db, scope: ChildScope, now = new Date()): 
 
 /**
  * Server-side grading. The client never sends XP: the exercise is regenerated
- * from (type, level, seed), the answer is checked, and the ledger is written
- * here. Interactive types (order/match/table/line) are scored client-side
- * today, so they are not rewardable yet.
+ * from (type, level, seed), the answer (or the built response of an activity) is
+ * checked, and the ledger is written here.
  */
 export async function submitAttempt(db: Db, scope: ChildScope, input: AttemptInput, now = new Date()) {
   const child = await db.query<{ grade: number }>(
     "SELECT grade FROM mt_children WHERE id = $1 AND family_id = $2 AND archived_at IS NULL",
     [scope.childId, scope.familyId]);
   if (!child[0]) throw new FamilyError("not_found");
-  // Ogni bambino vede solo i contenuti della propria classe (elementari 1–4, Gymnasium 5–13).
+  // Ogni bambino vede solo i contenuti della propria classe.
   const grade = child[0].grade;
-  const def = findSubjectDef(grade, input.exerciseType) // NuT/Biologie/Geographie (prefisso nt/bio/geo)
-    ?? (isPrimaryGrade(grade) ? findPrimaryDef(grade, input.exerciseType) ?? findHsuDef(grade, input.exerciseType)
-    : isUpperGrade(grade) ? findUpperDef(grade, input.exerciseType)
-    : findGym68Def(grade, input.exerciseType) ?? (grade >= 6 && grade <= 8 ? undefined : findDef(input.exerciseType)));
+  const def = findAnyDef(grade, input.exerciseType);
   if (!def || !Number.isInteger(input.level) || input.level < 1 || input.level > 4) {
     throw new FamilyError("unsupported_exercise");
   }
   if (!Number.isInteger(input.seed) || input.seed < 0 || input.seed > 2 ** 31 - 1) throw new FamilyError("invalid_input");
-  if (!Number.isFinite(input.answer) || !Number.isFinite(input.durationMs) || input.durationMs < 0) {
-    throw new FamilyError("invalid_input");
-  }
+  if (!Number.isFinite(input.durationMs) || input.durationMs < 0) throw new FamilyError("invalid_input");
   const durationMs = Math.min(Math.round(input.durationMs), 60 * 60 * 1000);
   const ex = generateAtLevel(def, input.level as ExerciseLevel, seededRng(input.seed));
-  if (ex.interaction) throw new FamilyError("unsupported_exercise");
+  let correct: boolean;
+  if (ex.interaction) {
+    if (typeof input.response !== "string" || input.response.length > 2000) throw new FamilyError("invalid_input");
+    correct = checkResponse(ex, input.response);
+  } else {
+    if (!Number.isFinite(input.answer)) throw new FamilyError("invalid_input");
+    correct = isCorrect(ex, input.answer);
+  }
 
-  const correct = isCorrect(ex, input.answer);
   const day = await familyClock(db, scope.familyId, now);
-  const rule = await getRule(db, scope.familyId);
+  const rule = await getRule(db, scope.familyId, scope.childId);
+  const access = await pathAccess(db, scope, grade, def.type, input.stepId);
 
   const prior = await db.query<{ attempt_no: number; correct: boolean }>(
     `SELECT attempt_no, correct FROM mt_attempts
@@ -125,23 +143,35 @@ export async function submitAttempt(db: Db, scope: ChildScope, input: AttemptInp
   const alreadySolved = prior.some((p) => p.correct);
   if (attemptNo > MAX_ATTEMPTS_PER_EXERCISE + 1) throw new FamilyError("unsupported_exercise");
 
+  // Freno al tirare a caso: troppe risposte sbagliate date in fretta subito prima di questa.
+  const recent = await db.query<{ correct: boolean; duration_ms: number }>(
+    "SELECT correct, duration_ms FROM mt_attempts WHERE child_id = $1 AND day = $2 ORDER BY created_at DESC LIMIT $3",
+    [scope.childId, day, GUESS_WINDOW]);
+  const guessing = recent.filter((r) => !r.correct && r.duration_ms < GUESS_FAST_MS).length >= GUESS_WRONG;
+
   const att = (await db.query<{ id: string }>(
-    `INSERT INTO mt_attempts (child_id, family_id, day, exercise_type, level, seed, attempt_no, correct, error_tag, duration_ms)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+    `INSERT INTO mt_attempts (child_id, family_id, day, exercise_type, level, seed, attempt_no, correct, error_tag, duration_ms, step_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
     [scope.childId, scope.familyId, day, def.type, ex.level, input.seed, attemptNo, correct,
-      correct ? null : diagnoseGen(ex, input.answer), durationMs]))[0];
+      correct || ex.interaction ? null : diagnoseGen(ex, input.answer), durationMs, access.stepId]))[0];
 
   let reason: AwardReason = "ok";
   let awarded = 0;
   if (!correct) reason = "incorrect";
+  else if (!access.open) reason = "locked";
   else if (alreadySolved || attemptNo > MAX_ATTEMPTS_PER_EXERCISE) reason = "repeat";
   else if (durationMs < MIN_DURATION_MS) reason = "too_fast";
+  else if (guessing) reason = "guessing";
   else {
-    const earned = Number((await db.query<{ cxp: string }>(
-      `SELECT COALESCE(SUM(delta_cxp), 0) AS cxp FROM mt_xp_ledger
-       WHERE child_id = $1 AND day = $2 AND source = 'exercise'`, [scope.childId, day]))[0].cxp);
-    const room = Math.max(0, rule.dailyXpCap * 100 - earned);
-    awarded = Math.min(cxpFor(ex.level, attemptNo), room);
+    const sums = (await db.query<{ cxp: string; same_type: string }>(
+      `SELECT COALESCE(SUM(l.delta_cxp), 0) AS cxp, count(*) FILTER (WHERE a.exercise_type = $3) AS same_type
+       FROM mt_xp_ledger l LEFT JOIN mt_attempts a ON a.id = l.ref_id
+       WHERE l.child_id = $1 AND l.day = $2 AND l.source = 'exercise'`, [scope.childId, day, def.type]))[0];
+    const room = Math.max(0, rule.dailyXpCap * 100 - Number(sums.cxp));
+    let value = cxpFor(ex.level, attemptNo) * (ex.interaction ? 2 : 1);
+    // Ripasso di una tappa già superata, o sempre lo stesso argomento: metà.
+    if (access.review || Number(sums.same_type) >= TYPE_FULL_PER_DAY) value = Math.floor(value / 2);
+    awarded = Math.min(value, room);
     if (awarded <= 0) reason = "daily_cap";
     else {
       await db.query(
@@ -150,5 +180,6 @@ export async function submitAttempt(db: Db, scope: ChildScope, input: AttemptInp
         [scope.childId, scope.familyId, day, awarded, att.id, `attempt:${att.id}`]);
     }
   }
-  return { correct, reason, xpAwarded: awarded / 100, today: await todayStatus(db, scope, now) };
+  const step = access.stepId ? await recordStepResult(db, scope, access.stepId) : null;
+  return { correct, reason, xpAwarded: awarded / 100, step, today: await todayStatus(db, scope, now) };
 }

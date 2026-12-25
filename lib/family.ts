@@ -174,15 +174,16 @@ export async function acceptInvite(db: Db, user: ParentSession, code: string): P
  * device, which then receives only a device token (child sessions, never a parent session).
  */
 export async function createPairing(
-  db: Db, userId: string, label: string | null,
+  db: Db, userId: string, label: string | null, childId: string | null = null,
 ): Promise<{ code: string; expiresAt: Date }> {
   const familyId = await requireFamilyId(db, userId);
+  if (childId) await requireChild(db, familyId, childId);
   const code = newInviteCode();
   const expiresAt = new Date(Date.now() + PAIRING_TTL_MINUTES * 60_000);
   await db.query(
-    `INSERT INTO mt_device_pairings (family_id, code_hash, label, created_by, expires_at)
-     VALUES ($1, $2, $3, $4, $5)`,
-    [familyId, sha256(normalizeInviteCode(code)), label?.slice(0, 40) ?? null, userId, expiresAt]);
+    `INSERT INTO mt_device_pairings (family_id, code_hash, label, created_by, expires_at, child_id)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [familyId, sha256(normalizeInviteCode(code)), label?.trim().slice(0, 40) || null, userId, expiresAt, childId]);
   await audit(db, familyId, userId, "device.pairing_create");
   return { code, expiresAt };
 }
@@ -192,7 +193,7 @@ export async function createPairing(
  * unexpired code). Wrong codes are counted per client (hashed) and throttled.
  */
 export async function redeemPairing(
-  db: Db, code: string, clientHash: string,
+  db: Db, code: string, clientHash: string, fallbackLabel: string | null = null,
 ): Promise<{ deviceId: string; token: string }> {
   const fails = Number((await db.query<{ n: string }>(
     `SELECT count(*) AS n FROM mt_pair_failures
@@ -201,10 +202,10 @@ export async function redeemPairing(
   if (fails >= PAIR_FAIL_LIMIT) throw new FamilyError("rate_limited");
   const norm = normalizeInviteCode(code);
   const used = norm.length === 8
-    ? await db.query<{ id: string; family_id: string; label: string | null; created_by: string }>(
+    ? await db.query<{ id: string; family_id: string; label: string | null; created_by: string; child_id: string | null }>(
       `UPDATE mt_device_pairings SET used_at = now()
        WHERE code_hash = $1 AND used_at IS NULL AND expires_at > now()
-       RETURNING id, family_id, label, created_by`,
+       RETURNING id, family_id, label, created_by, child_id`,
       [sha256(norm)])
     : [];
   const pairing = used[0];
@@ -215,20 +216,54 @@ export async function redeemPairing(
   }
   const token = newDeviceToken();
   const dev = (await db.query<{ id: string }>(
-    "INSERT INTO mt_devices (family_id, token_hash, label, created_by) VALUES ($1, $2, $3, $4) RETURNING id",
-    [pairing.family_id, sha256(token), pairing.label, pairing.created_by]))[0];
+    "INSERT INTO mt_devices (family_id, token_hash, label, created_by, child_id) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+    [pairing.family_id, sha256(token), pairing.label ?? fallbackLabel, pairing.created_by, pairing.child_id]))[0];
   await db.query("UPDATE mt_device_pairings SET device_id = $2 WHERE id = $1", [pairing.id, dev.id]);
   await audit(db, pairing.family_id, pairing.created_by, "device.pair", { deviceId: dev.id });
   return { deviceId: dev.id, token };
 }
 
-export interface DeviceRow { id: string; label: string | null; created_at: string; last_seen_at: string | null }
+export interface DeviceRow { id: string; label: string | null; child_id: string | null; created_at: string; last_seen_at: string | null }
 
 export async function listDevices(db: Db, userId: string): Promise<DeviceRow[]> {
   const familyId = await requireFamilyId(db, userId);
   return db.query<DeviceRow>(
-    `SELECT id, label, created_at, last_seen_at FROM mt_devices
+    `SELECT id, label, child_id, created_at, last_seen_at FROM mt_devices
      WHERE family_id = $1 AND revoked_at IS NULL ORDER BY created_at`, [familyId]);
+}
+
+/** Rinomina un dispositivo e/o lo assegna a un bambino (childId null = tutti i bambini). */
+export async function updateDevice(
+  db: Db, userId: string, deviceId: string, patch: { label?: string; childId?: string | null },
+): Promise<void> {
+  const familyId = await requireFamilyId(db, userId);
+  if (patch.childId) await requireChild(db, familyId, patch.childId);
+  const rows = await db.query(
+    `UPDATE mt_devices SET
+       label = CASE WHEN $3::boolean THEN $4 ELSE label END,
+       child_id = CASE WHEN $5::boolean THEN $6::uuid ELSE child_id END
+     WHERE id = $1 AND family_id = $2 AND revoked_at IS NULL RETURNING id`,
+    [deviceId, familyId, patch.label !== undefined, patch.label?.trim().slice(0, 40) || null,
+      patch.childId !== undefined, patch.childId ?? null]);
+  if (!rows[0]) throw new FamilyError("not_found");
+  await audit(db, familyId, userId, "device.update", { deviceId });
+}
+
+async function requireChild(db: Db, familyId: string, childId: string): Promise<void> {
+  const rows = await db.query(
+    "SELECT 1 FROM mt_children WHERE id = $1 AND family_id = $2 AND archived_at IS NULL", [childId, familyId]);
+  if (!rows[0]) throw new FamilyError("not_found");
+}
+
+/** CR-3: nuovo PIN deciso dal genitore (quello vecchio non è recuperabile: c'è solo l'hash). */
+export async function setChildPin(db: Db, userId: string, childId: string, pin: string): Promise<void> {
+  const familyId = await requireFamilyId(db, userId);
+  if (!PIN_RE.test(pin)) throw new FamilyError("invalid_input");
+  await requireChild(db, familyId, childId);
+  await db.query(
+    "UPDATE mt_children SET pin_hash = $2, pin_failed = 0, pin_locked_until = NULL WHERE id = $1",
+    [childId, await hashPin(pin)]);
+  await audit(db, familyId, userId, "child.pin", { childId });
 }
 
 export async function revokeDevice(db: Db, userId: string, deviceId: string): Promise<void> {
@@ -255,21 +290,22 @@ export async function auditEmailSent(db: Db, userId: string, kind: "child_link" 
   await audit(db, await requireFamilyId(db, userId), userId, `email.${kind}`, { consent: true });
 }
 
-export interface Device { id: string; familyId: string }
+export interface Device { id: string; familyId: string; childId: string | null }
 
 export async function resolveDevice(db: Db, token: string): Promise<Device> {
-  const rows = await db.query<{ id: string; family_id: string }>(
-    "UPDATE mt_devices SET last_seen_at = now() WHERE token_hash = $1 AND revoked_at IS NULL RETURNING id, family_id",
+  const rows = await db.query<{ id: string; family_id: string; child_id: string | null }>(
+    "UPDATE mt_devices SET last_seen_at = now() WHERE token_hash = $1 AND revoked_at IS NULL RETURNING id, family_id, child_id",
     [sha256(token)]);
   if (!rows[0]) throw new FamilyError("device_invalid");
-  return { id: rows[0].id, familyId: rows[0].family_id };
+  return { id: rows[0].id, familyId: rows[0].family_id, childId: rows[0].child_id };
 }
 
 /** Children shown on the picker of an authorised device. Only that family's. */
 export async function pickerChildren(db: Db, device: Device): Promise<ChildPublic[]> {
   return db.query<ChildPublic>(
-    "SELECT id, nickname, avatar FROM mt_children WHERE family_id = $1 AND archived_at IS NULL ORDER BY created_at",
-    [device.familyId]);
+    `SELECT id, nickname, avatar FROM mt_children WHERE family_id = $1 AND archived_at IS NULL
+     AND ($2::uuid IS NULL OR id = $2::uuid) ORDER BY created_at`,
+    [device.familyId, device.childId]);
 }
 
 /**
@@ -279,6 +315,7 @@ export async function pickerChildren(db: Db, device: Device): Promise<ChildPubli
  */
 export async function childLogin(db: Db, device: Device, childId: string, pin: string): Promise<ChildRow> {
   if (!PIN_RE.test(pin)) throw new FamilyError("pin_wrong");
+  if (device.childId && device.childId !== childId) throw new FamilyError("not_found");
   const rows = await db.query<ChildRow & { pin_hash: string; locked: boolean }>(
     `SELECT ${CHILD_COLS}, pin_hash, (pin_locked_until IS NOT NULL AND pin_locked_until > now()) AS locked
      FROM mt_children WHERE id = $1 AND family_id = $2 AND archived_at IS NULL`,

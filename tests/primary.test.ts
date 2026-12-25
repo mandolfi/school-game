@@ -7,6 +7,8 @@ import { pickExercise } from "../lib/pick-exercise.ts";
 import { findPrimaryDef, primaryDefs } from "../lib/primary/index.ts";
 import { submitAttempt } from "../lib/study.ts";
 import { testDb } from "./helpers.ts";
+import { defsFor } from "../lib/topics.ts";
+import { answerFor } from "./answers.ts";
 
 const LEVELS = [1, 2, 3] as ExerciseLevel[];
 const num = (s: string) => Number(s.replace(/\./g, ""));
@@ -99,7 +101,7 @@ test("frazioni, Rest e resto in classe 3–4 sono calcolati dal programma", () =
 
 test("pickExercise per classe sceglie solo contenuti di quella classe", () => {
   for (const grade of [1, 2, 3, 4]) {
-    const types = new Set(primaryDefs(grade).map((d) => d.type));
+    const types = new Set(defsFor(grade).map((d) => d.type));
     for (let i = 0; i < 150; i++) assert.ok(types.has(pickExercise(((i % 3) + 1) as ExerciseLevel, Math.random, grade).ex.type));
   }
 });
@@ -113,10 +115,10 @@ test("il server valuta gli esercizi della classe del bambino e rifiuta quelli di
     await setChildGrade(db, "p", kid.id, grade);
     for (let i = 0; i < 20; i++) {
       const { ex, seed, level } = pickExercise(((i % 3) + 1) as ExerciseLevel, Math.random, grade);
-      const r = await submitAttempt(db, scope, { exerciseType: ex.type, level, seed, answer: ex.answer, durationMs: 4000 });
+      const r = await submitAttempt(db, scope, { exerciseType: ex.type, level, seed, ...answerFor(ex), durationMs: 4000 });
       assert.equal(r.correct, true, `${ex.type} seed ${seed}`);
     }
     const other = pickExercise(1, Math.random, grade === 4 ? 2 : grade + 1);
-    await assert.rejects(submitAttempt(db, scope, { exerciseType: other.ex.type, level: 1, seed: other.seed, answer: other.ex.answer, durationMs: 4000 }));
+    await assert.rejects(submitAttempt(db, scope, { exerciseType: other.ex.type, level: 1, seed: other.seed, ...answerFor(other.ex), durationMs: 4000 }));
   }
 });

@@ -12,6 +12,7 @@ import { addChild, createFamily } from "../lib/family.ts";
 import { pickExercise } from "../lib/pick-exercise.ts";
 import { submitAttempt } from "../lib/study.ts";
 import { testDb } from "./helpers.ts";
+import { answerFor, wrongFor } from "./answers.ts";
 
 const LEVELS: ExerciseLevel[] = [1, 2, 3];
 const SEEDS = 150;
@@ -256,9 +257,9 @@ test("il server valuta English per la classe del bambino e rifiuta le altre clas
   for (const grade of ENGLISH_GRADES) {
     for (let i = 0; i < 12; i++) {
       const { ex, seed, level } = pickExercise(((i % 3) + 1) as ExerciseLevel, Math.random, grade, "english");
-      const ok = await submitAttempt(db, kids.get(grade)!, { exerciseType: ex.type, level, seed, answer: ex.answer, durationMs: 4000 });
+      const ok = await submitAttempt(db, kids.get(grade)!, { exerciseType: ex.type, level, seed, ...answerFor(ex), durationMs: 4000 });
       assert.equal(ok.correct, true, `${ex.type} seed ${seed}`);
-      const bad = await submitAttempt(db, kids.get(grade)!, { exerciseType: ex.type, level, seed, answer: (ex.answer + 1) % optsOf(ex).length, durationMs: 4000 });
+      const bad = await submitAttempt(db, kids.get(grade)!, { exerciseType: ex.type, level, seed, ...(ex.interaction ? wrongFor(ex) : { answer: (ex.answer + 1) % optsOf(ex).length }), durationMs: 4000 });
       assert.equal(bad.correct, false);
     }
   }

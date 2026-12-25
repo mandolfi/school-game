@@ -15,6 +15,7 @@ import { pickExercise } from "../lib/pick-exercise.ts";
 import { submitAttempt } from "../lib/study.ts";
 import { subjectsForGrade } from "../lib/subjects/index.ts";
 import { testDb } from "./helpers.ts";
+import { answerFor, wrongFor } from "./answers.ts";
 
 const LEVELS: ExerciseLevel[] = [1, 2, 3];
 const SEEDS = 200;
@@ -209,7 +210,7 @@ test("Deutsch Gymnasium: scelta per classe, il server accetta solo i tipi della 
     for (let i = 0; i < 60; i++) {
       const { ex, seed, level } = pickExercise(((i % 3) + 1) as 1 | 2 | 3, Math.random, grade, "deutsch");
       assert.ok(ex.type.startsWith(`de${grade}_`), ex.type);
-      const r = await submitAttempt(db, scope, { exerciseType: ex.type, level, seed, answer: ex.answer, durationMs: 4000 });
+      const r = await submitAttempt(db, scope, { exerciseType: ex.type, level, seed, ...answerFor(ex), durationMs: 4000 });
       assert.equal(r.correct, true, `${ex.type} seed ${seed}`);
     }
   }
@@ -218,7 +219,7 @@ test("Deutsch Gymnasium: scelta per classe, il server accetta solo i tipi della 
   await assert.rejects(submitAttempt(db, { childId: kid5.id, familyId: fam.id }, { exerciseType: other.type, level: 1, seed: 5, answer: 0, durationMs: 4000 }), /unsupported_exercise/);
   // risposta sbagliata = nessun XP
   const { ex, seed, level } = pickExercise(2, () => 0.5, 7, "deutsch");
-  const wrong = await submitAttempt(db, { childId: kid7.id, familyId: fam.id }, { exerciseType: ex.type, level, seed, answer: (ex.answer + 1) % ex.options!.length, durationMs: 4000 });
+  const wrong = await submitAttempt(db, { childId: kid7.id, familyId: fam.id }, { exerciseType: ex.type, level, seed, ...wrongFor(ex), durationMs: 4000 });
   assert.equal(wrong.correct, false);
   assert.equal(wrong.xpAwarded, 0);
 });

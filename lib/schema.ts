@@ -148,6 +148,33 @@ export const SCHEMA: string[] = [
     created_by    text NOT NULL,
     created_at    timestamptz NOT NULL DEFAULT now()
   )`,
+  // CR-4: regola giornaliera per bambino (mt_rules resta come valore di famiglia).
+  `CREATE TABLE IF NOT EXISTS mt_child_rules (
+    child_id   uuid PRIMARY KEY REFERENCES mt_children(id) ON DELETE CASCADE,
+    family_id  uuid NOT NULL REFERENCES mt_families(id) ON DELETE CASCADE,
+    params     jsonb NOT NULL,
+    updated_by text,
+    updated_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  // CR-1/2: dispositivo assegnato a un bambino (NULL = tutti, come prima).
+  `ALTER TABLE mt_devices ADD COLUMN IF NOT EXISTS child_id uuid REFERENCES mt_children(id) ON DELETE CASCADE`,
+  `ALTER TABLE mt_device_pairings ADD COLUMN IF NOT EXISTS child_id uuid REFERENCES mt_children(id) ON DELETE CASCADE`,
+  // CR-6: tipo di premio.
+  `ALTER TABLE mt_goals ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'custom'`,
+  // CR-13: percorso. step_id = tappa in cui è stata data la risposta.
+  `ALTER TABLE mt_attempts ADD COLUMN IF NOT EXISTS step_id text`,
+  `CREATE TABLE IF NOT EXISTS mt_path_progress (
+    child_id  uuid NOT NULL REFERENCES mt_children(id) ON DELETE CASCADE,
+    step_id   text NOT NULL,
+    passed_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (child_id, step_id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS mt_child_path (
+    child_id   uuid PRIMARY KEY REFERENCES mt_children(id) ON DELETE CASCADE,
+    family_id  uuid NOT NULL REFERENCES mt_families(id) ON DELETE CASCADE,
+    params     jsonb NOT NULL,
+    updated_at timestamptz NOT NULL DEFAULT now()
+  )`,
 ];
 
 const readyFor = new WeakMap<Db, Promise<void>>();

@@ -10,12 +10,19 @@ import { primaryDefs } from "./primary/index.ts";
 import { hsuDefs } from "./hsu/index.ts";
 import { isUpperGrade, upperDefsForGrade } from "./gym9/index.ts";
 import { subjectDefs, subjectsForGrade, type SubjectId } from "./subjects/index.ts";
+import { ACT1 } from "./activities/grade1.ts";
+import { ACT5 } from "./activities/grade5.ts";
 
 export type Subject = SubjectId | "hsu";
 type Def = ExerciseDef<ExerciseLevel>;
 
 /** Generatori della classe e materia (stessa scelta dell'allenamento libero). */
 export function defsFor(grade: number, subject: Subject = "math"): Def[] {
+  const acts: Partial<Record<Subject, Def[]>> = grade === 1 ? ACT1 : grade === 5 ? ACT5 : {};
+  return [...baseDefs(grade, subject), ...(acts[subject] ?? [])];
+}
+
+function baseDefs(grade: number, subject: Subject): Def[] {
   const other = subject === "math" || subject === "hsu" ? [] : subjectDefs(subject, grade);
   if (other.length) return other;
   return subject === "hsu" && isPrimaryGrade(grade) ? hsuDefs(grade)
@@ -24,12 +31,12 @@ export function defsFor(grade: number, subject: Subject = "math"): Def[] {
     : gym68DefsForGrade(grade) ?? ALL_DEFS.filter((d) => !d.boss);
 }
 
-/** Un esercizio si può mostrare solo senza grafici, interazioni e Boss. */
+/** Un esercizio si può mostrare solo senza grafici e Boss. */
 const usable = (def: Def): boolean => {
   for (const lv of [1, 2, 3] as ExerciseLevel[]) {
     for (let s = 1; s <= 4; s++) {
       const ex = generateAtLevel(def, lv, seededRng(s * 7919));
-      if (!ex.visual && !ex.interaction && !ex.boss) return true;
+      if (!ex.visual && !ex.boss) return true;
     }
   }
   return false;
@@ -58,4 +65,20 @@ export function findTopic(grade: number, type: string): Topic | undefined {
     if (t) return t;
   }
   return undefined;
+}
+
+/** Materie di una classe, HSU compresa per le elementari. */
+export const allSubjects = (grade: number): Subject[] =>
+  [...subjectsForGrade(grade), ...(isPrimaryGrade(grade) ? ["hsu" as const] : [])];
+
+const defCache = new Map<number, Map<string, Def>>();
+
+/** Il generatore di un tipo, solo se è della classe del bambino. */
+export function findAnyDef(grade: number, type: string): Def | undefined {
+  let map = defCache.get(grade);
+  if (!map) {
+    map = new Map(allSubjects(grade).flatMap((s) => defsFor(grade, s)).map((d) => [d.type, d]));
+    defCache.set(grade, map);
+  }
+  return map.get(type);
 }

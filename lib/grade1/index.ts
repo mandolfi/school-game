@@ -1,6 +1,6 @@
 // Matematica per la classe 1 della Grundschule (LehrplanPLUS Bayern): pochissimo testo,
-// immagini grandi, risposte a tocco. Livello 1 = numeri fino a 10, livello 2 = fino a 20,
-// livello 3 = decine fino a 100 (facile). Stesso contratto dei generatori del Gymnasium,
+// immagini grandi, risposte a tocco. Livello 1 = numeri fino a 10, livelli 2 e 3 = fino a 20.
+// Mai il passaggio della decina (niente riporto né prestito): non è programma di 1ª. Stesso contratto dei generatori del Gymnasium,
 // quindi il server rigenera l'esercizio da (tipo, livello, seed) e lo valuta da solo.
 import type { ExerciseDef, ExerciseLevel, GenExercise, Pic } from "../math5/exercise-types.ts";
 import { shuffleArr, type Rng } from "../math5/math.ts";
@@ -40,8 +40,8 @@ function build(b: Build): GenExercise {
   };
 }
 
-/** Numero «piccolo» del livello: 10, 20 o 100. */
-const MAX_BY_LEVEL = { 1: 10, 2: 20, 3: 100 } as const;
+/** Numero massimo del livello: 10 o 20. */
+const MAX_BY_LEVEL = { 1: 10, 2: 20, 3: 20 } as const;
 const maxOf = (l: ExerciseLevel) => MAX_BY_LEVEL[Math.min(l, 3) as 1 | 2 | 3];
 
 const count: ExerciseDef<ExerciseLevel> = {
@@ -61,19 +61,14 @@ const count: ExerciseDef<ExerciseLevel> = {
 };
 
 function operands(level: ExerciseLevel, rng: Rng, op: "+" | "-"): [number, number] {
-  if (level === 3) {
-    if (rng() < 0.6) { // decine intere
-      if (op === "+") { const a = ri(rng, 1, 8) * 10; return [a, ri(rng, 1, (100 - a) / 10) * 10]; }
-      const a = ri(rng, 2, 10) * 10; return [a, ri(rng, 1, a / 10 - 1) * 10];
-    }
-    // decina + unità, senza passare la decina
-    const tens = ri(rng, 1, 9) * 10;
-    if (op === "+") { const o = ri(rng, 1, 7); return [tens + o, ri(rng, 1, 9 - o)]; }
-    const o = ri(rng, 2, 9); return [tens + o, ri(rng, 1, o - 1)];
+  if (level === 1) {
+    if (op === "+") { const a = ri(rng, 1, 9); return [a, ri(rng, 1, 10 - a)]; }
+    const a = ri(rng, 2, 10); return [a, ri(rng, 1, a - 1)];
   }
-  const max = maxOf(level);
-  if (op === "+") { const a = ri(rng, 1, max - 1); return [a, ri(rng, 1, max - a)]; }
-  const a = ri(rng, 2, max); return [a, ri(rng, 1, a - 1)];
+  // fra 10 e 20 senza toccare la decina: si lavora solo sulle unità (o si parte da 10/20)
+  if (op === "+") { const a = ri(rng, 10, 18); return [a, ri(rng, 1, 19 - a > 0 ? (a === 10 ? 9 : 19 - a) : 1)]; }
+  const u = ri(rng, 1, 9);
+  return [10 + u, ri(rng, 1, u)];
 }
 
 function arith(op: "+" | "-"): ExerciseDef<ExerciseLevel> {
@@ -84,8 +79,8 @@ function arith(op: "+" | "-"): ExerciseDef<ExerciseLevel> {
     generate(level, rng) {
       const [a, b] = operands(level, rng, op);
       const r = op === "+" ? a + b : a - b;
-      const o = numberOptions(r, rng, 0, level === 3 ? 100 : maxOf(level), level === 1 ? 3 : 4);
-      const showPic = level < 3 && a <= 20;
+      const o = numberOptions(r, rng, 0, maxOf(level), level === 1 ? 3 : 4);
+      const showPic = level < 3;
       const eq = `${a} ${op === "+" ? "+" : "−"} ${b} = ?`;
       return build({
         type, level, params: { a, b },
@@ -108,12 +103,15 @@ const missing: ExerciseDef<ExerciseLevel> = {
   type: "g1_missing", block: "g1", maxLevel: 3,
   name: t("Ergänzen", "Completare", "Fill in"),
   generate(level, rng) {
-    let total: number;
-    if (level === 3) total = ri(rng, 3, 9) * 10;
-    else total = level === 1 ? (rng() < 0.4 ? 10 : ri(rng, 3, 10)) : ri(rng, 11, 20);
-    const a = level === 3 ? ri(rng, 1, total / 10 - 1) * 10 : ri(rng, 1, total - 1);
+    let total: number, a: number;
+    if (level === 1) { total = rng() < 0.4 ? 10 : ri(rng, 3, 10); a = ri(rng, 1, total - 1); }
+    else {
+      total = 10 + ri(rng, 2, 9);
+      // livello 2: si aggiungono unità a un numero ≥10; livello 3: manca la parte grande
+      a = level === 2 ? ri(rng, 10, total - 1) : ri(rng, 1, total - 10);
+    }
     const b = total - a;
-    const o = numberOptions(b, rng, 0, level === 3 ? 100 : maxOf(level), level === 1 ? 3 : 4);
+    const o = numberOptions(b, rng, 0, maxOf(level), level === 1 ? 3 : 4);
     return build({
       type: "g1_missing", level, params: { a, total },
       prompt: same(`${a} + ❓ = ${total}`),
@@ -209,24 +207,25 @@ const shape: ExerciseDef<ExerciseLevel> = {
 };
 
 const double = def("g1_double", "g1", t("Doppelt", "Doppio", "Double"), (level, rng) => {
-  const n = level === 1 ? ri(rng, 1, 5) : level === 2 ? ri(rng, 3, 10) : ri(rng, 1, 5) * 10;
-  const max = level === 1 ? 10 : level === 2 ? 20 : 100;
+  // fino a 5 + 5 (e 10 + 10): oltre si passerebbe la decina
+  const n = level === 1 ? ri(rng, 1, 5) : rng() < 0.2 ? 10 : ri(rng, 2, 5);
+  const max = level === 1 ? 10 : 20;
   return {
     prompt: t(`Das Doppelte von ${n}`, `Il doppio di ${n}`, `Double ${n}`),
     pic: level < 3 ? { kind: "sum", emoji: pickOne(rng, FRUITS), a: n, b: n, op: "+" } : { kind: "big", text: `${n} + ${n}` },
-    ...choices(n * 2, rng, level === 1 ? 3 : 4, { min: 0, max, deltas: level === 3 ? [10, -10, 20, -20] : [1, -1, 2, -2] }),
+    ...choices(n * 2, rng, level === 1 ? 3 : 4, { min: 0, max, deltas: [1, -1, 2, -2] }),
     hint: t("Zähle die Zahl zweimal.", "Conta il numero due volte.", "Count the number twice."), solution: same(`${n} + ${n} = ${n * 2}`), params: { n },
   };
 });
 
 const compare = def("g1_compare", "g1", t("Vergleichen", "Confrontare", "Compare"), (level, rng) =>
-  compareSpec(rng, level === 3 ? 3 : level, level === 1 ? 10 : level === 2 ? 20 : 100, 18));
+  compareSpec(rng, level, level === 1 ? 10 : 20, 10));
 
 const pattern = def("g1_pattern", "g1", t("Muster", "Serie", "Patterns"), (level, rng) => {
-  const step = level === 1 ? pickOne(rng, [1, 2]) : level === 2 ? pickOne(rng, [1, 2, 3, 5]) : pickOne(rng, [5, 10]);
-  const max = level === 1 ? 10 : level === 2 ? 20 : 100;
+  const step = level === 1 ? pickOne(rng, [1, 2]) : level === 2 ? pickOne(rng, [1, 2, 3]) : pickOne(rng, [2, 5]);
+  const max = level === 1 ? 10 : 20;
   const desc = level > 1 && rng() < 0.3;
-  const start = desc ? ri(rng, 3 * step, max) : ri(rng, level === 3 ? 0 : 1, max - 3 * step);
+  const start = desc ? ri(rng, 3 * step, max) : ri(rng, 1, max - 3 * step);
   const seq = [0, 1, 2, 3].map((i) => (desc ? start - i * step : start + i * step));
   const shown = [...seq.slice(0, 3), "❓"].join(", ");
   const answer = seq[3];
@@ -275,6 +274,8 @@ const money = def("g1_money", "g1", t("Geld", "Soldi", "Money"), (level, rng) =>
     };
   }
   const vals = level === 1 ? [1, 2] : [1, 2, 5], coins = Array.from({ length: ri(rng, 2, level === 1 ? 3 : 4) }, () => pickOne(rng, vals));
+  // somma fino a 10: niente passaggio della decina
+  while (coins.reduce((s, c) => s + c, 0) > 10) coins.pop();
   const sum = coins.reduce((s, c) => s + c, 0);
   return {
     prompt: t("Wie viel Geld?", "Quanti soldi?", "How much money?"), say: t("Wie viel Geld ist das?", "Quanti soldi sono?", "How much money is this?"),

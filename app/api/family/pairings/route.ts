@@ -26,7 +26,7 @@ export async function POST(request: Request) {
       if (!(await mailAvailable(ctx.db, ctx.user.userId))) return fail("not_configured");
       if ((await emailBudgetLeft(ctx.db, ctx.user.userId)) <= 0) throw new FamilyError("rate_limited");
     }
-    const { code, expiresAt } = await createPairing(ctx.db, ctx.user.userId, str(body.label) || null);
+    const { code, expiresAt } = await createPairing(ctx.db, ctx.user.userId, str(body.label) || null, str(body.childId) || null);
     let emailed = false;
     if (email) {
       const link = `${appOrigin(request)}/abbina#code=${encodeURIComponent(code)}`;

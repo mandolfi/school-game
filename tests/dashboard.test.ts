@@ -39,13 +39,13 @@ test("levelFor", () => {
 
 test("goals: progress, family-wide vs per-child, deliver, archive", async () => {
   const { db, scope, kid2 } = await setup();
-  const g = await createGoal(db, "p", { childId: scope.childId, label: "Giocattolo", targetXp: 3, period: "total", reward: "LEGO" });
+  const g = await createGoal(db, "p", { childId: scope.childId, label: "Giocattolo", targetXp: 1, period: "total", reward: "LEGO" });
   await createGoal(db, "p", { childId: null, label: "Gita", targetXp: 100, period: "week", reward: "Gelato" });
   assert.equal((await goalsFor(db, scope.familyId, scope.childId)).length, 2);
   assert.equal((await goalsFor(db, scope.familyId, kid2.id)).length, 1);
   for (let s = 1; s <= 3; s++) await play(db, scope, s);
   const mine = (await goalsFor(db, scope.familyId, scope.childId)).find((x) => x.id === g.id)!;
-  assert.equal(mine.xp, 3);
+  assert.equal(mine.xp, 1.35);
   assert.equal(mine.achieved, true);
   await markGoalDelivered(db, "p", g.id);
   assert.equal(await code(markGoalDelivered(db, "p", g.id)), "not_found");
@@ -73,8 +73,8 @@ test("parent dashboard: XP, time, accuracy, weak topics, per child", async () =>
   const { children } = await parentDashboard(db, "p");
   assert.equal(children.length, 2);
   const a = children.find((c) => c.child.id === scope.childId)!;
-  assert.equal(a.totalXp, 2);
-  assert.equal(a.weekXp, 2);
+  assert.equal(a.totalXp, 0.9);
+  assert.equal(a.weekXp, 0.9);
   assert.equal(a.exercises, 3);
   assert.ok(Math.abs(a.correctRate! - 2 / 3) < 1e-9);
   assert.equal(a.weakTopics[0].exerciseType, def.type);
@@ -90,7 +90,7 @@ test("child dashboard exposes only own data", async () => {
   const { db, scope } = await setup();
   await play(db, scope, 1);
   const d = await childDashboard(db, scope);
-  assert.equal(d.today.xp, 1);
+  assert.equal(d.today.xp, 0.45);
   assert.equal(d.level, 1);
   assert.ok(!("children" in d));
 });
