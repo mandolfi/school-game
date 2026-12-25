@@ -15,6 +15,7 @@ export async function POST(request: Request) {
       targetXp: Number(body.targetXp),
       period: str(body.period) || "total",
       reward: str(body.reward),
+      kind: str(body.kind) || "custom",
     });
     return ok({ goal }, 201);
   } catch (err) {

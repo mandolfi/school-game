@@ -1,23 +1,23 @@
 import type { Db } from "./db.ts";
 import { FamilyError, familyIdOf } from "./family.ts";
-import { dayKey } from "./economy.ts";
+import { dayKey, REWARD_KINDS, type RewardKind } from "./economy.ts";
 
 export interface Goal {
   id: string; childId: string | null; label: string; targetXp: number;
-  period: "total" | "week"; reward: string; deliveredAt: string | null;
+  period: "total" | "week"; reward: string; kind: RewardKind; deliveredAt: string | null;
 }
 export interface GoalProgress extends Goal { xp: number; achieved: boolean }
 
 interface GoalRow {
   id: string; child_id: string | null; label: string; target_xp: number;
-  period: "total" | "week"; reward: string; delivered_at: string | null;
+  period: "total" | "week"; reward: string; kind: RewardKind; delivered_at: string | null;
 }
 const toGoal = (r: GoalRow): Goal => ({
   id: r.id, childId: r.child_id, label: r.label, targetXp: r.target_xp,
-  period: r.period, reward: r.reward, deliveredAt: r.delivered_at,
+  period: r.period, reward: r.reward, kind: r.kind, deliveredAt: r.delivered_at,
 });
 
-export interface NewGoal { childId: string | null; label: string; targetXp: number; period: string; reward: string }
+export interface NewGoal { childId: string | null; label: string; targetXp: number; period: string; reward: string; kind?: string }
 
 export async function createGoal(db: Db, userId: string, input: NewGoal): Promise<Goal> {
   const familyId = await familyIdOf(db, userId);
@@ -25,16 +25,18 @@ export async function createGoal(db: Db, userId: string, input: NewGoal): Promis
   const label = input.label.trim(), reward = input.reward.trim();
   if (!label || label.length > 60 || !reward || reward.length > 60) throw new FamilyError("invalid_input");
   if (!Number.isInteger(input.targetXp) || input.targetXp < 1 || input.targetXp > 100000) throw new FamilyError("invalid_input");
+  const kind = input.kind || "custom";
+  if (!(REWARD_KINDS as readonly string[]).includes(kind)) throw new FamilyError("invalid_input");
   if (input.period !== "total" && input.period !== "week") throw new FamilyError("invalid_input");
   if (input.childId) {
     const c = await db.query("SELECT 1 FROM mt_children WHERE id = $1 AND family_id = $2", [input.childId, familyId]);
     if (!c[0]) throw new FamilyError("not_found");
   }
   const row = (await db.query<GoalRow>(
-    `INSERT INTO mt_goals (family_id, child_id, label, target_xp, period, reward, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
-     RETURNING id, child_id, label, target_xp, period, reward, delivered_at`,
-    [familyId, input.childId, label, input.targetXp, input.period, reward, userId]))[0];
+    `INSERT INTO mt_goals (family_id, child_id, label, target_xp, period, reward, created_by, kind)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+     RETURNING id, child_id, label, target_xp, period, reward, kind, delivered_at`,
+    [familyId, input.childId, label, input.targetXp, input.period, reward, userId, kind]))[0];
   await db.query("INSERT INTO mt_audit_log (family_id, actor_user_id, action, details) VALUES ($1, $2, 'goal.create', $3::jsonb)",
     [familyId, userId, JSON.stringify({ goalId: row.id })]);
   return toGoal(row);
@@ -73,7 +75,7 @@ export async function goalsFor(db: Db, familyId: string, childId: string, now = 
   const today = dayKey(now, fam.timezone, fam.reset_hour);
   const start = weekStart(today);
   const goals = await db.query<GoalRow>(
-    `SELECT id, child_id, label, target_xp, period, reward, delivered_at FROM mt_goals
+    `SELECT id, child_id, label, target_xp, period, reward, kind, delivered_at FROM mt_goals
      WHERE family_id = $1 AND archived_at IS NULL AND (child_id IS NULL OR child_id = $2) ORDER BY created_at`,
     [familyId, childId]);
   const sums = (await db.query<{ total: string; week: string }>(

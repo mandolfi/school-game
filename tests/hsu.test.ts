@@ -7,6 +7,8 @@ import { seededRng } from "../lib/math5/math.ts";
 import { pickExercise } from "../lib/pick-exercise.ts";
 import { submitAttempt } from "../lib/study.ts";
 import { testDb } from "./helpers.ts";
+import { defsFor } from "../lib/topics.ts";
+import { answerFor } from "./answers.ts";
 
 const LEVELS = [1, 2, 3] as ExerciseLevel[];
 const optsOf = (ex: ReturnType<typeof generateAtLevel>) => (ex.optionsL ? ex.optionsL.map((o) => o.de) : ex.options)!;
@@ -82,7 +84,7 @@ test("HSU: la risposta giusta non compare due volte e le domande a immagini hann
 
 test("pickExercise HSU sceglie solo contenuti HSU della classe", () => {
   for (const grade of [1, 2, 3, 4]) {
-    const types = new Set(hsuDefs(grade).map((d) => d.type));
+    const types = new Set(defsFor(grade, "hsu").map((d) => d.type));
     for (let i = 0; i < 150; i++) assert.ok(types.has(pickExercise(((i % 3) + 1) as ExerciseLevel, Math.random, grade, "hsu").ex.type));
   }
 });
@@ -96,14 +98,14 @@ test("il server valuta gli esercizi HSU della classe del bambino e rifiuta quell
     await setChildGrade(db, "p", kid.id, grade);
     for (let i = 0; i < 15; i++) {
       const { ex, seed, level } = pickExercise(((i % 3) + 1) as ExerciseLevel, Math.random, grade, "hsu");
-      const r = await submitAttempt(db, scope, { exerciseType: ex.type, level, seed, answer: ex.answer, durationMs: 4000 });
+      const r = await submitAttempt(db, scope, { exerciseType: ex.type, level, seed, ...answerFor(ex), durationMs: 4000 });
       assert.equal(r.correct, true, `${ex.type} seed ${seed}`);
     }
     const otherGrade = pickExercise(1, Math.random, grade === 4 ? 1 : grade + 1, "hsu");
-    await assert.rejects(submitAttempt(db, scope, { exerciseType: otherGrade.ex.type, level: 1, seed: otherGrade.seed, answer: otherGrade.ex.answer, durationMs: 4000 }));
+    await assert.rejects(submitAttempt(db, scope, { exerciseType: otherGrade.ex.type, level: 1, seed: otherGrade.seed, ...answerFor(otherGrade.ex), durationMs: 4000 }));
   }
   // i bambini del Gymnasium non vedono HSU
   await setChildGrade(db, "p", kid.id, 6);
   const hsu = pickExercise(1, Math.random, 3, "hsu");
-  await assert.rejects(submitAttempt(db, scope, { exerciseType: hsu.ex.type, level: 1, seed: hsu.seed, answer: hsu.ex.answer, durationMs: 4000 }));
+  await assert.rejects(submitAttempt(db, scope, { exerciseType: hsu.ex.type, level: 1, seed: hsu.seed, ...answerFor(hsu.ex), durationMs: 4000 }));
 });

@@ -32,7 +32,9 @@ const HABITATS: Group[] = [
   { name: "Bauernhof|fattoria", ask: "Wer lebt auf dem Bauernhof?|Chi vive in fattoria?", hint: "Auf dem Bauernhof leben Nutztiere.|In fattoria vivono gli animali da cortile.",
     items: [["🐮", "Kuh|mucca"], ["🐷", "Schwein|maiale"], ["🐔", "Huhn|gallina"], ["🐑", "Schaf|pecora"], ["🐴", "Pferd|cavallo"]] },
   { name: "Wald|bosco", ask: "Wer lebt im Wald?|Chi vive nel bosco?", hint: "Im Wald wohnen wilde Tiere.|Nel bosco vivono gli animali selvatici.",
-    items: [["🦌", "Reh|capriolo"], ["🦊", "Fuchs|volpe"], ["🦔", "Igel|riccio"], ["🐿️", "Eichhörnchen|scoiattolo", 2]] },
+    items: [["🦌", "Reh|capriolo"], ["🦊", "Fuchs|volpe"], ["🦔", "Igel|riccio"], ["🐿️", "Eichhörnchen|scoiattolo", 2], ["🦉", "Eule|gufo"], ["🐗", "Wildschwein|cinghiale", 2]] },
+  { name: "Afrika|Africa", ask: "Wer lebt in Afrika?|Chi vive in Africa?", hint: "In Afrika ist es warm.|In Africa fa caldo.",
+    items: [["🦁", "Löwe|leone"], ["🦒", "Giraffe|giraffa"], ["🐘", "Elefant|elefante"], ["🦓", "Zebra|zebra"], ["🦏", "Nashorn|rinoceronte", 2]] },
 ];
 const THINGS: Group[] = [
   { name: "Obst|frutta", sup: "Essen", ask: "", hint: "", items: [["🍎", "Apfel|mela"], ["🍌", "Banane|banana"], ["🍓", "Erdbeere|fragola"], ["🍇", "Trauben|uva"], ["🍐", "Birne|pera"]] },
@@ -71,6 +73,11 @@ const SENSES: Q[] = [
   [1, "", "Womit siehst du?|Con cosa vedi?", "👁️ Augen|👁️ Occhi", ["👂 Ohren|👂 Orecchie", "👃 Nase|👃 Naso", "👅 Zunge|👅 Lingua"], "Mit den Augen sehen wir.|Con gli occhi vediamo."],
   [1, "", "Womit riechst du?|Con cosa senti gli odori?", "👃 Nase|👃 Naso", ["👁️ Augen|👁️ Occhi", "👂 Ohren|👂 Orecchie", "🦶 Füße|🦶 Piedi"], "Mit der Nase riechen wir.|Con il naso sentiamo gli odori."],
   [1, "", "Womit schmeckst du?|Con cosa senti i sapori?", "👅 Zunge|👅 Lingua", ["👂 Ohren|👂 Orecchie", "👁️ Augen|👁️ Occhi", "👃 Nase|👃 Naso"], "Mit der Zunge schmecken wir.|Con la lingua sentiamo i sapori."],
+  [1, "🎵", "Du hörst Musik. Was brauchst du?|Ascolti la musica. Cosa ti serve?", "👂 Ohren|👂 Orecchie", ["👁️ Augen|👁️ Occhi", "👃 Nase|👃 Naso", "👅 Zunge|👅 Lingua"], "Musik hören wir.|La musica si sente."],
+  [1, "🌈", "Du siehst einen Regenbogen. Womit?|Vedi un arcobaleno. Con cosa?", "👁️ Augen|👁️ Occhi", ["👂 Ohren|👂 Orecchie", "👅 Zunge|👅 Lingua", "✋ Hände|✋ Mani"], "Farben sehen wir.|I colori si vedono."],
+  [1, "🌹", "Die Blume duftet. Womit merkst du das?|Il fiore profuma. Con cosa te ne accorgi?", "👃 Nase|👃 Naso", ["👁️ Augen|👁️ Occhi", "👂 Ohren|👂 Orecchie", "🦶 Füße|🦶 Piedi"], "Düfte riechen wir.|I profumi si sentono col naso."],
+  [1, "🍋", "Die Zitrone ist sauer. Womit merkst du das?|Il limone è aspro. Con cosa te ne accorgi?", "👅 Zunge|👅 Lingua", ["👂 Ohren|👂 Orecchie", "👁️ Augen|👁️ Occhi", "✋ Hände|✋ Mani"], "Sauer schmecken wir.|L'aspro si sente con la lingua."],
+  [1, "🧊", "Das Eis ist kalt. Womit fühlst du das?|Il ghiaccio è freddo. Con cosa lo senti?", "✋ Haut und Hände|✋ Pelle e mani", ["👂 Ohren|👂 Orecchie", "👁️ Augen|👁️ Occhi", "👃 Nase|👃 Naso"], "Kalt und warm fühlt die Haut.|Caldo e freddo li sente la pelle."],
   [2, "", "Womit fühlst du?|Con cosa senti il tatto?", "✋ Haut und Hände|✋ Pelle e mani", ["👂 Ohren|👂 Orecchie", "👁️ Augen|👁️ Occhi", "👃 Nase|👃 Naso"], "Mit der Haut fühlen wir.|Con la pelle sentiamo il tatto."],
 ];
 const FAMILY: Q[] = [

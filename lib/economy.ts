@@ -15,14 +15,25 @@ export interface DailyRule {
   proportionalBelow: boolean;
   /** max XP earnable from exercises per day */
   dailyXpCap: number;
+  /** what reaching the threshold unlocks (CR-6); screen kinds are counted in minutes */
+  rewardKind: RewardKind;
+  /** text of the reward for non-screen kinds, e.g. «1 € Taschengeld» */
+  rewardText: string;
 }
 
+export const REWARD_KINDS = ["tv", "tablet", "videogame", "money", "sweet", "custom"] as const;
+export type RewardKind = (typeof REWARD_KINDS)[number];
+export const REWARD_ICON: Record<RewardKind, string> = { tv: "📺", tablet: "📱", videogame: "🎮", money: "💶", sweet: "🍬", custom: "🎁" };
+export const isScreenReward = (k: RewardKind) => k === "tv" || k === "tablet" || k === "videogame";
+
 export const DEFAULT_RULE: DailyRule = {
-  thresholdXp: 15,
+  thresholdXp: 30,
   basePlayMin: 45,
   perXpPlayMin: 1,
   proportionalBelow: true,
-  dailyXpCap: 60,
+  dailyXpCap: 90,
+  rewardKind: "tablet",
+  rewardText: "",
 };
 
 /** Validated rule from untrusted input; null if out of sane ranges. */
@@ -37,12 +48,16 @@ export function parseRule(raw: unknown): DailyRule | null {
   const dailyXpCap = num(r.dailyXpCap, 1, 600);
   if (thresholdXp === null || basePlayMin === null || perXpPlayMin === null || dailyXpCap === null) return null;
   if (typeof r.proportionalBelow !== "boolean") return null;
-  return { thresholdXp, basePlayMin, perXpPlayMin, proportionalBelow: r.proportionalBelow, dailyXpCap };
+  if (!(REWARD_KINDS as readonly unknown[]).includes(r.rewardKind) || typeof r.rewardText !== "string") return null;
+  const rewardKind = r.rewardKind as RewardKind;
+  const rewardText = r.rewardText.trim().slice(0, 60);
+  if (!isScreenReward(rewardKind) && !rewardText) return null;
+  return { thresholdXp, basePlayMin, perXpPlayMin, proportionalBelow: r.proportionalBelow, dailyXpCap, rewardKind, rewardText };
 }
 
-/** Play minutes unlocked by `xp` earned today. 10 XP → 30 min, 15 → 45, 30 → 60 (defaults). */
+/** Play minutes unlocked by `xp` earned today. 20 XP → 30 min, 30 → 45, 45 → 60 (defaults). */
 export function playMinutes(xp: number, rule: DailyRule = DEFAULT_RULE): number {
-  if (xp <= 0) return 0;
+  if (xp <= 0 || !isScreenReward(rule.rewardKind)) return 0;
   if (xp < rule.thresholdXp) {
     return rule.proportionalBelow ? Math.floor((xp * rule.basePlayMin) / rule.thresholdXp) : 0;
   }
@@ -50,10 +65,16 @@ export function playMinutes(xp: number, rule: DailyRule = DEFAULT_RULE): number 
 }
 
 /** XP (hundredths) for a first correct attempt, by effective level. A second attempt earns half. */
-export const BASE_CXP: Record<number, number> = { 1: 40, 2: 70, 3: 100, 4: 200 };
+export const BASE_CXP: Record<number, number> = { 1: 20, 2: 30, 3: 45, 4: 90 };
 export const MAX_ATTEMPTS_PER_EXERCISE = 2;
 /** Answers faster than this are implausible and earn nothing. */
 export const MIN_DURATION_MS = 1500;
+/** Guessing brake: this many fast wrong answers among the last GUESS_WINDOW pause the XP. */
+export const GUESS_WINDOW = 5;
+export const GUESS_WRONG = 3;
+export const GUESS_FAST_MS = 4000;
+/** After this many rewarded answers of one exercise type in a day, it earns half. */
+export const TYPE_FULL_PER_DAY = 12;
 /** Per-attempt cap when summing active study time. */
 export const MAX_ATTEMPT_SECONDS = 120;
 

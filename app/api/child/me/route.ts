@@ -14,6 +14,7 @@ export async function GET() {
     const rows = await db.query(
       `SELECT c.id, c.nickname, c.avatar, c.grade, c.lang FROM mt_children c
        JOIN mt_devices d ON d.id = $3 AND d.family_id = c.family_id AND d.revoked_at IS NULL
+         AND (d.child_id IS NULL OR d.child_id = c.id)
        WHERE c.id = $1 AND c.family_id = $2 AND c.archived_at IS NULL`,
       [claims.childId, claims.familyId, claims.deviceId]);
     return rows[0] ? ok({ child: { ...rows[0], lang: normalizeLang(rows[0].lang) } }) : fail("unauthorized");

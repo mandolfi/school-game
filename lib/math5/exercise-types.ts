@@ -37,7 +37,19 @@ export type Interaction =
       /** righe di celle: stringa = dato mostrato, null = casella da completare */
       rows: (string | null)[][];
       blanks: { row: number; col: number; answer: number; tolerance?: number }[];
-    };
+    }
+  /** tabella da completare toccando parole o numeri di una banca; answer = numero caselle */
+  | { kind: "fill"; columns: L[]; rows: (string | null)[][]; blanks: { row: number; col: number; answer: string }[]; bank: string[] }
+  /** orologio con lancette da muovere; answer = h*100+m */
+  | { kind: "clock"; h: number; m: number; step: number }
+  /** comporre una quantità toccando oggetti/monete; answer = target */
+  | { kind: "compose"; target: number; unit: string; tokens: { value: number; label: string }[] }
+  /** memory: carte con lo stesso `pair` formano una coppia; answer = numero coppie */
+  | { kind: "memory"; cards: { pair: number; face: string }[] }
+  /** punto nel primo quadrante; answer = x*100+y */
+  | { kind: "grid"; max: number; x: number; y: number }
+  /** ricalcare una lettera o cifra; answer = 1 */
+  | { kind: "trace"; glyph: string };
 
 /** Immagine grande per i più piccoli (classe 1): emoji da contare o testo enorme. */
 export type Pic =

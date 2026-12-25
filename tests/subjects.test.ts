@@ -7,6 +7,7 @@ import { seededRng } from "../lib/math5/math.ts";
 import { submitAttempt } from "../lib/study.ts";
 import { findSubjectDef, subjectDefs, subjectOfType, subjectsForGrade, type SubjectId } from "../lib/subjects/index.ts";
 import { testDb } from "./helpers.ts";
+import { answerFor, wrongFor } from "./answers.ts";
 
 const LEVELS: ExerciseLevel[] = [1, 2, 3];
 type Sub = Exclude<SubjectId, "math">;
@@ -75,10 +76,10 @@ test("Server: Sachfach-Aufgaben nur in der eigenen Klasse, falsche Antwort zähl
     for (let i = 0; i < 12; i++) {
       const { ex, seed, level } = pickExercise(((i % 3) + 1) as ExerciseLevel, Math.random, grade, subject);
       assert.ok(ex.type.startsWith(subject === "nt" ? "nt" : subject === "bio" ? "bio" : "geo"));
-      const ok = await submitAttempt(db, kids.get(grade)!, { exerciseType: ex.type, level, seed, answer: ex.answer, durationMs: 4000 });
+      const ok = await submitAttempt(db, kids.get(grade)!, { exerciseType: ex.type, level, seed, ...answerFor(ex), durationMs: 4000 });
       assert.equal(ok.correct, true, `${ex.type} seed ${seed}`);
       const wrong = ex.options || ex.optionsL ? (ex.answer + 1) % (ex.optionsL?.length ?? ex.options!.length) : ex.answer + 1;
-      const bad = await submitAttempt(db, kids.get(grade)!, { exerciseType: ex.type, level, seed, answer: wrong, durationMs: 4000 });
+      const bad = await submitAttempt(db, kids.get(grade)!, { exerciseType: ex.type, level, seed, ...(ex.interaction ? wrongFor(ex) : { answer: wrong }), durationMs: 4000 });
       assert.equal(bad.correct, false);
     }
   }

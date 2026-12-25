@@ -25,11 +25,11 @@ const code = async (p: Promise<unknown>) => {
 
 test("playMinutes follows the PRD formula", () => {
   assert.equal(playMinutes(0), 0);
-  assert.equal(playMinutes(10), 30);
-  assert.equal(playMinutes(15), 45);
-  assert.equal(playMinutes(30), 60);
-  assert.equal(playMinutes(45), 75);
+  assert.equal(playMinutes(20), 30);
+  assert.equal(playMinutes(30), 45);
+  assert.equal(playMinutes(45), 60);
   assert.equal(playMinutes(10, { ...DEFAULT_RULE, proportionalBelow: false }), 0);
+  assert.equal(playMinutes(90, { ...DEFAULT_RULE, rewardKind: "sweet", rewardText: "1 Eis" }), 0);
 });
 
 test("parseRule rejects out-of-range values", () => {
@@ -49,12 +49,12 @@ test("correct answer is graded server-side and credited once", async () => {
   const { db, scope } = await setup();
   const r = await submitAttempt(db, scope, { exerciseType: def.type, level: 1, seed: 7, answer: solve(7), durationMs: 5000 });
   assert.equal(r.correct, true);
-  assert.equal(r.xpAwarded, 0.4);
-  assert.equal(r.today.xp, 0.4);
+  assert.equal(r.xpAwarded, 0.2);
+  assert.equal(r.today.xp, 0.2);
   const again = await submitAttempt(db, scope, { exerciseType: def.type, level: 1, seed: 7, answer: solve(7), durationMs: 5000 });
   assert.equal(again.reason, "repeat");
   assert.equal(again.xpAwarded, 0);
-  assert.equal((await todayStatus(db, scope)).xp, 0.4);
+  assert.equal((await todayStatus(db, scope)).xp, 0.2);
 });
 
 test("wrong, too fast and unknown types earn nothing", async () => {
@@ -71,7 +71,7 @@ test("second correct attempt earns half", async () => {
   const { db, scope } = await setup();
   await submitAttempt(db, scope, { exerciseType: def.type, level: 3, seed: 5, answer: solve(5, 3) + 777, durationMs: 5000 });
   const r = await submitAttempt(db, scope, { exerciseType: def.type, level: 3, seed: 5, answer: solve(5, 3), durationMs: 5000 });
-  assert.equal(r.xpAwarded, 0.5);
+  assert.equal(r.xpAwarded, 0.22);
 });
 
 test("daily XP cap and play-minute credit", async () => {
@@ -84,8 +84,8 @@ test("daily XP cap and play-minute credit", async () => {
   assert.equal(total, 1);
   const t = await todayStatus(db, scope);
   assert.equal(t.xp, 1);
-  assert.equal(t.playMinutes, 3); // 1 XP of 15 → 45*(1/15)
-  assert.equal(t.xpToThreshold, 14);
+  assert.equal(t.playMinutes, 1); // 1 XP of 30 → 45*(1/30)
+  assert.equal(t.xpToThreshold, 29);
   assert.ok(t.activeSeconds >= 5);
 });
 
@@ -93,7 +93,7 @@ test("credit expires at the day boundary", async () => {
   const { db, scope } = await setup();
   const now = new Date();
   await submitAttempt(db, scope, { exerciseType: def.type, level: 3, seed: 9, answer: solve(9, 3), durationMs: 5000 }, now);
-  assert.equal((await todayStatus(db, scope, now)).xp, 1);
+  assert.equal((await todayStatus(db, scope, now)).xp, 0.45);
   const tomorrow = new Date(now.getTime() + 24 * 3600_000);
   const next = await todayStatus(db, scope, tomorrow);
   assert.equal(next.xp, 0);

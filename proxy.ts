@@ -8,7 +8,7 @@ import { auth } from "./lib/auth/server";
  */
 export default auth.middleware({
   loginUrl: "/login",
-  publicRoutes: ["/", "/login", "/signup", "/genitore", "/bambino", "/abbina", "/api/family", "/api/child", "/api/google"],
+  publicRoutes: ["/", "/login", "/signup", "/genitore", "/bambino", "/abbina", "/api/family", "/api/child", "/api/google", "/api/tts"],
 });
 
 export const config = {

@@ -9,6 +9,7 @@ import { seededRng } from "../lib/math5/math.ts";
 import { pickExercise } from "../lib/pick-exercise.ts";
 import { submitAttempt } from "../lib/study.ts";
 import { testDb } from "./helpers.ts";
+import { answerFor, wrongFor } from "./answers.ts";
 
 const LEVELS = [1, 2, 3] as ExerciseLevel[];
 const SEEDS = 150;
@@ -79,13 +80,15 @@ test("classe 1: Anfangsbuchstabe e Bild-zum-Buchstaben", () => {
 
 test("classe 1: rime, parola-immagine, maiuscole e versi degli animali", () => {
   // tabella di controllo scritta a parte (gruppi che si rimano solo fra loro)
-  const groups = [["Maus", "Haus"], ["Hase", "Nase"], ["Rose", "Hose"], ["Schuh", "Kuh"], ["Glocke", "Socke"], ["Brot", "Boot"], ["Hund", "Mund"], ["Eis", "Reis"]];
+  const groups = [["Maus", "Haus"], ["Hase", "Nase"], ["Rose", "Hose"], ["Schuh", "Kuh"], ["Glocke", "Socke"], ["Brot", "Boot"], ["Hund", "Mund"], ["Eis", "Reis"], ["Zahn", "Hahn"], ["Bein", "Schwein"], ["Turm", "Wurm"], ["Nuss", "Kuss"], ["Rad", "Bad"], ["Kanne", "Tanne"]];
   const groupOf = (w: string) => groups.findIndex((g) => g.includes(w));
   each(1, "reim", (ex, w) => {
-    const target = String(p(ex).a), good = wordOf.get(right(ex))!;
+    const word = (o: string) => o.split(" ")[1];
+    const target = String(p(ex).a), good = word(right(ex));
+    assert.ok(ex.pic?.kind === "big" && ex.pic.text.includes(target) && ex.prompt.de.includes(target), `${w}: parola non visibile`);
     assert.equal(groupOf(target), groupOf(good), `${w}: ${target} / ${good}`);
     assert.notEqual(target, good, w);
-    for (const o of opts(ex)) if (o !== right(ex)) { const x = wordOf.get(o)!; assert.ok(groupOf(x) === -1 || groupOf(x) !== groupOf(target), `${w}: ${x} si rima con ${target}`); }
+    for (const o of opts(ex)) if (o !== right(ex)) { const x = word(o); assert.ok(groupOf(x) === -1 || groupOf(x) !== groupOf(target), `${w}: ${x} si rima con ${target}`); }
   });
   each(1, "wort_bild", (ex, w) => {
     assert.equal(wordOf.get(right(ex)), p(ex).word, w);
@@ -265,9 +268,9 @@ test("il server valuta il Deutsch della classe del bambino e rifiuta quello dell
     for (let i = 0; i < 24; i++) {
       const { ex, seed, level } = pickExercise(((i % 3) + 1) as ExerciseLevel, Math.random, grade, "deutsch");
       assert.ok(ex.type.startsWith(`de${grade}_`), ex.type);
-      const r = await submitAttempt(db, scope, { exerciseType: ex.type, level, seed, answer: ex.answer, durationMs: 4000 });
+      const r = await submitAttempt(db, scope, { exerciseType: ex.type, level, seed, ...answerFor(ex), durationMs: 4000 });
       assert.equal(r.correct, true, `${ex.type} seed ${seed}`);
-      const bad = await submitAttempt(db, scope, { exerciseType: ex.type, level, seed, answer: (ex.answer + 1) % ex.options!.length, durationMs: 4000 });
+      const bad = await submitAttempt(db, scope, { exerciseType: ex.type, level, seed, ...wrongFor(ex), durationMs: 4000 });
       assert.equal(bad.correct, false, `${ex.type}: risposta sbagliata accettata`);
     }
     const other = pickExercise(1, Math.random, grade === 4 ? 2 : grade + 1, "deutsch");

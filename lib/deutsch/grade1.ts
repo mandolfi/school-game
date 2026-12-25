@@ -74,17 +74,22 @@ export const RHYMES: [PicWord, PicWord][] = [
   [byW("Maus"), { e: "🏠", w: "Haus", syl: 1 }], [byW("Hase"), byW("Nase")], [byW("Rose"), byW("Hose")],
   [byW("Schuh"), byW("Kuh")], [byW("Glocke"), byW("Socke")], [{ e: "🍞", w: "Brot", syl: 1 }, { e: "⛵", w: "Boot", syl: 1 }],
   [byW("Hund"), { e: "👄", w: "Mund", syl: 1 }], [byW("Eis"), { e: "🍚", w: "Reis", syl: 1 }],
+  [byW("Zahn"), { e: "🐓", w: "Hahn", syl: 1 }], [{ e: "🦵", w: "Bein", syl: 1 }, { e: "🐷", w: "Schwein", syl: 1 }],
+  [{ e: "🗼", w: "Turm", syl: 1 }, { e: "🪱", w: "Wurm", syl: 1 }], [{ e: "🥜", w: "Nuss", syl: 1 }, { e: "💋", w: "Kuss", syl: 1 }],
+  [{ e: "🛞", w: "Rad", syl: 1 }, { e: "🛁", w: "Bad", syl: 1 }], [{ e: "🫖", w: "Kanne", syl: 2 }, { e: "🌲", w: "Tanne", syl: 2 }],
 ];
 export const RHYME_NEUTRAL: PicWord[] = ["Katze", "Baum", "Sonne", "Apfel", "Auto", "Fisch", "Elefant", "Banane", "Ente"].map(byW);
 const reim = deDef(1, "Reime", "Rime", "reim", (level, rng) => {
   const [a, b] = rng() < 0.5 ? pickOne(rng, RHYMES) : [...pickOne(rng, RHYMES)].reverse();
   const others = RHYMES.flat().filter((p) => ![...RHYMES.find(([x, y]) => x === a || y === a)!].includes(p));
   const wrongPool = level === 1 ? RHYME_NEUTRAL : [...RHYME_NEUTRAL, ...others];
-  const o = mix(rng, b.e, wrongPool.map((p) => p.e), level === 1 ? 3 : 4);
+  // parola e immagine sempre visibili, anche nelle risposte: si risolve pure senza audio
+  const word = (p: PicWord) => `${p.e} ${p.w}`;
+  const o = mix(rng, word(b), wrongPool.map(word), level === 1 ? 3 : 4);
   return {
-    prompt: T("Was reimt sich?", "Che cosa fa rima?", "What rhymes?"),
+    prompt: T(`Was reimt sich auf ${a.w}?`, `Che cosa fa rima con «${a.w}»?`, `What rhymes with ${a.w}?`),
     say: sayDe(`Was reimt sich auf ${a.w}?`),
-    pic: level === 3 ? undefined : { kind: "big", text: a.e }, ...o,
+    pic: { kind: "big", text: `${a.e} ${a.w}` }, ...o,
     hint: T("Reime klingen am Ende gleich: Maus – Haus.", "Le rime suonano uguali alla fine: Maus – Haus.", "Rhymes sound the same at the end."),
     solution: same(`${a.w} – ${b.w}`), params: { a: a.w, b: b.w },
   };
