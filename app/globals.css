@@ -158,7 +158,7 @@ label { display: grid; gap: .3rem; font-size: .88rem; font-weight: 700; color: v
 .notice.bad { background: #ffe3e3; color: #8f2020; }
 .section-title { display: flex; align-items: center; gap: .5rem; }
 .section-title .ico { width: 38px; height: 38px; border-radius: 13px; background: var(--brand-l); display: grid; place-items: center; font-size: 1.2rem; }
-.weak li { margin: .2rem 0; } .weak { padding-left: 1.2rem; margin: .3rem 0; }
+.weak { margin: .3rem 0; gap: .55rem; }
 
 @media (max-width: 480px) {
   main { padding: .75rem .8rem 3rem; }
@@ -282,6 +282,7 @@ input[type=checkbox] { width: 24px; flex: none; }
 .node.open { background: var(--sun); box-shadow: 0 6px 0 var(--sun-d); }
 .node.passed { background: var(--mint); box-shadow: 0 6px 0 var(--mint-d); }
 .node.locked { background: #e3e1ee; box-shadow: 0 6px 0 #c9c6dc; }
+.node.due { background: #fff; border: 4px solid var(--brand); }
 .node.current { outline: 5px solid var(--brand); outline-offset: 4px; }
 .node.trophy { width: 90px; height: 90px; }
 .step-progress { display: flex; gap: 4px; }
@@ -294,6 +295,9 @@ input[type=checkbox] { width: 24px; flex: none; }
 .path-list { list-style: none; padding: 0; display: grid; gap: .3rem; }
 .path-list li { display: flex; gap: .5rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .path-list li.off { opacity: .55; }
+.path-list.weak li { flex-wrap: nowrap; }
+.weak span { flex: 1; }
+.weak button { flex: none; }
 
 .subject:not(.on) { color: var(--brand-d); }
 /* durante la lezione: una cosa sola sullo schermo */

@@ -1,6 +1,6 @@
 import type { Db } from "./db.ts";
 import {
-  cxpFor, dayKey, DEFAULT_RULE, GUESS_FAST_MS, GUESS_WINDOW, GUESS_WRONG, MAX_ATTEMPT_SECONDS,
+  cxpFor, GUESS_FAST_MS, GUESS_WINDOW, GUESS_WRONG, MAX_ATTEMPT_SECONDS,
   MAX_ATTEMPTS_PER_EXERCISE, MIN_DURATION_MS, parseRule, playMinutes, TYPE_FULL_PER_DAY, type DailyRule,
 } from "./economy.ts";
 import { FamilyError } from "./family.ts";
@@ -9,6 +9,9 @@ import { seededRng } from "./math5/math.ts";
 import { checkResponse } from "./activities/check.ts";
 import { findAnyDef } from "./topics.ts";
 import { pathAccess, recordStepResult } from "./path/state.ts";
+import { familyClock, getRule } from "./rules.ts";
+
+export { getRule };
 
 export interface ChildScope { childId: string; familyId: string }
 
@@ -37,18 +40,6 @@ export interface TodayStatus {
   rule: DailyRule;
 }
 
-/** The child's own rule, else the family rule, else the default. */
-export async function getRule(db: Db, familyId: string, childId?: string): Promise<DailyRule> {
-  if (childId) {
-    const own = await db.query<{ params: unknown }>(
-      "SELECT params FROM mt_child_rules WHERE child_id = $1 AND family_id = $2", [childId, familyId]);
-    const rule = own[0] && parseRule(own[0].params);
-    if (rule) return rule;
-  }
-  const rows = await db.query<{ params: unknown }>("SELECT params FROM mt_rules WHERE family_id = $1", [familyId]);
-  return (rows[0] && parseRule(rows[0].params)) || DEFAULT_RULE;
-}
-
 export async function setRule(db: Db, familyId: string, userId: string, raw: unknown, childId?: string): Promise<DailyRule> {
   const rule = parseRule(raw);
   if (!rule) throw new FamilyError("invalid_input");
@@ -70,13 +61,6 @@ export async function setRule(db: Db, familyId: string, userId: string, raw: unk
     "INSERT INTO mt_audit_log (family_id, actor_user_id, action, details) VALUES ($1, $2, 'rule.update', $3::jsonb)",
     [familyId, userId, JSON.stringify({ ...rule, childId })]);
   return rule;
-}
-
-async function familyClock(db: Db, familyId: string, now: Date) {
-  const f = (await db.query<{ timezone: string; reset_hour: number }>(
-    "SELECT timezone, reset_hour FROM mt_families WHERE id = $1", [familyId]))[0];
-  if (!f) throw new FamilyError("not_found");
-  return dayKey(now, f.timezone, f.reset_hour);
 }
 
 /**
@@ -133,7 +117,7 @@ export async function submitAttempt(db: Db, scope: ChildScope, input: AttemptInp
 
   const day = await familyClock(db, scope.familyId, now);
   const rule = await getRule(db, scope.familyId, scope.childId);
-  const access = await pathAccess(db, scope, grade, def.type, input.stepId);
+  const access = await pathAccess(db, scope, grade, def.type, input.stepId, now);
 
   const prior = await db.query<{ attempt_no: number; correct: boolean }>(
     `SELECT attempt_no, correct FROM mt_attempts
@@ -180,6 +164,6 @@ export async function submitAttempt(db: Db, scope: ChildScope, input: AttemptInp
         [scope.childId, scope.familyId, day, awarded, att.id, `attempt:${att.id}`]);
     }
   }
-  const step = access.stepId ? await recordStepResult(db, scope, access.stepId) : null;
+  const step = access.stepId ? await recordStepResult(db, scope, access.stepId, day) : null;
   return { correct, reason, xpAwarded: awarded / 100, step, today: await todayStatus(db, scope, now) };
 }

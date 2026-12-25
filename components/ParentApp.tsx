@@ -185,8 +185,8 @@ function ChildCard({ d, settings, onDeliver, onRemove, onGrade, onReinforce, onU
       </div>
       <h3>🔍 {t("parent.weak")}</h3>
       {d.weakTopics.length === 0 ? <p className="muted">{t("parent.noErrors")}</p> : (
-        <ul className="weak">{d.weakTopics.map((w) => (
-          <li key={w.exerciseType}>{t("parent.weakItem", { type: w.name?.[lang] ?? w.exerciseType, errors: w.errors, attempts: w.attempts })}{" "}
+        <ul className="path-list weak">{d.weakTopics.map((w) => (
+          <li key={w.exerciseType}><span>{t("parent.weakItem", { type: w.name?.[lang] ?? w.exerciseType, errors: w.errors, attempts: w.attempts })}</span>
             {w.name && d.focus?.type !== w.exerciseType && <button className="mint small" onClick={() => onReinforce(d.child.id, w.exerciseType)}>{t("parent.reinforce")}</button>}</li>
         ))}</ul>
       )}

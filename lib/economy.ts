@@ -19,6 +19,8 @@ export interface DailyRule {
   rewardKind: RewardKind;
   /** text of the reward for non-screen kinds, e.g. «1 € Taschengeld» */
   rewardText: string;
+  /** tappe nuove del percorso al giorno (0 = nessun limite); se manca vale quello della classe */
+  newStepsPerDay?: number;
 }
 
 export const REWARD_KINDS = ["tv", "tablet", "videogame", "money", "sweet", "custom"] as const;
@@ -36,6 +38,8 @@ export const DEFAULT_RULE: DailyRule = {
   rewardText: "",
 };
 
+export const defaultStepsFor = (grade: number) => (grade <= 2 ? 2 : 3);
+
 /** Validated rule from untrusted input; null if out of sane ranges. */
 export function parseRule(raw: unknown): DailyRule | null {
   if (!raw || typeof raw !== "object") return null;
@@ -52,7 +56,12 @@ export function parseRule(raw: unknown): DailyRule | null {
   const rewardKind = r.rewardKind as RewardKind;
   const rewardText = r.rewardText.trim().slice(0, 60);
   if (!isScreenReward(rewardKind) && !rewardText) return null;
-  return { thresholdXp, basePlayMin, perXpPlayMin, proportionalBelow: r.proportionalBelow, dailyXpCap, rewardKind, rewardText };
+  const steps = r.newStepsPerDay;
+  if (steps !== undefined && !(Number.isInteger(steps) && num(steps, 0, 20) !== null)) return null;
+  return {
+    thresholdXp, basePlayMin, perXpPlayMin, proportionalBelow: r.proportionalBelow, dailyXpCap, rewardKind, rewardText,
+    ...(steps === undefined ? {} : { newStepsPerDay: steps as number }),
+  };
 }
 
 /** Play minutes unlocked by `xp` earned today. 20 XP → 30 min, 30 → 45, 45 → 60 (defaults). */

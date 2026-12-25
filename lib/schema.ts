@@ -169,6 +169,10 @@ export const SCHEMA: string[] = [
     passed_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (child_id, step_id)
   )`,
+  // Limite giornaliero (day = giorno di studio in cui è stata superata) e ripasso.
+  `ALTER TABLE mt_path_progress ADD COLUMN IF NOT EXISTS day text`,
+  `ALTER TABLE mt_path_progress ADD COLUMN IF NOT EXISTS review_stage integer NOT NULL DEFAULT 0`,
+  `ALTER TABLE mt_path_progress ADD COLUMN IF NOT EXISTS review_due text`,
   `CREATE TABLE IF NOT EXISTS mt_child_path (
     child_id   uuid PRIMARY KEY REFERENCES mt_children(id) ON DELETE CASCADE,
     family_id  uuid NOT NULL REFERENCES mt_families(id) ON DELETE CASCADE,

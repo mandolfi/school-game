@@ -7,8 +7,9 @@ import { useI18n } from "@/components/I18nProvider";
 import Rich from "@/components/Rich";
 import type { MapSubject } from "@/components/PathMap";
 import { api, errorText, type ApiResult } from "@/lib/client-api";
-import { isScreenReward, REWARD_ICON, REWARD_KINDS, type DailyRule, type RewardKind } from "@/lib/economy";
+import { defaultStepsFor, isScreenReward, REWARD_ICON, REWARD_KINDS, type DailyRule, type RewardKind } from "@/lib/economy";
 import type { MessageKey } from "@/lib/i18n/messages";
+import { hasPath } from "@/lib/path";
 
 export type Run = (fn: () => Promise<ApiResult<unknown>>, okKey: MessageKey) => Promise<boolean>;
 export interface DeviceRow { id: string; label: string | null; child_id: string | null; created_at: string; last_seen_at: string | null }
@@ -26,12 +27,12 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export default function KidSettings({ child, kids, devices, run, reload }: { child: Kid; kids: Kid[]; devices: DeviceRow[]; run: Run; reload: () => Promise<void> }) {
+export default function KidSettings({ child, kids, devices, run, reload }: { child: Kid & { grade: number }; kids: Kid[]; devices: DeviceRow[]; run: Run; reload: () => Promise<void> }) {
   const { t } = useI18n();
   const mine = devices.filter((d) => d.child_id === child.id);
   return (
     <>
-      <Section title={`⚙️ ${t("parent.rule")}`}><RuleEditor childId={child.id} run={run} /></Section>
+      <Section title={`⚙️ ${t("parent.rule")}`}><RuleEditor childId={child.id} grade={child.grade} run={run} /></Section>
       <Section title={`📱 ${t("parent.devicesOf", { name: child.nickname })} (${mine.length})`}>
         <DeviceList devices={mine} kids={kids} run={run} reload={reload} />
         <Pairing childId={child.id} reload={reload} />
@@ -51,7 +52,7 @@ export function RewardSelect({ value, onChange }: { value: RewardKind; onChange:
   );
 }
 
-function RuleEditor({ childId, run }: { childId: string; run: Run }) {
+function RuleEditor({ childId, grade, run }: { childId: string; grade: number; run: Run }) {
   const { t } = useI18n();
   const [r, setR] = useState<DailyRule | null>(null);
   useEffect(() => {
@@ -76,6 +77,7 @@ function RuleEditor({ childId, run }: { childId: string; run: Run }) {
           {t("parent.rule.proportional")}
         </label>
       )}
+      {hasPath(grade) && <label>{t("parent.rule.steps")}<input type="number" min={0} max={20} value={r.newStepsPerDay ?? defaultStepsFor(grade)} onChange={num("newStepsPerDay")} /></label>}
       <p className="muted full">{t("parent.rule.note")}</p>
       <button className="sun full">{t("parent.saveRule")}</button>
     </form>
