@@ -107,6 +107,20 @@ const parallel = bankDef("m5_parallel", "Parallel und senkrecht|Parallele e perp
   ["Welches Zeichen heißt «parallel»?~Quale segno vuol dire «parallelo»?", "∥", ["⊥", "=", "∠"], "Zwei gleiche Striche nebeneinander.|Due trattini uguali affiancati."],
   ["Welches Zeichen heißt «senkrecht»?~Quale segno vuol dire «perpendicolare»?", "⊥", ["∥", "≈", "∠"], "Ein Strich steht gerade auf dem anderen.|Un trattino sta dritto sull'altro."],
   ["g ist parallel zu h, h ist parallel zu k. Dann ist g zu k …~g è parallela a h, h è parallela a k. Allora g rispetto a k è …", "parallel~parallela", ["senkrecht~perpendicolare", "schneidend~incidente", "unbekannt~non si sa"], "Zeichne drei Linien.|Disegna tre linee."],
+  ["Die Kanten eines Blattes, die sich gegenüberliegen, sind …~I bordi opposti di un foglio sono …", "parallel~paralleli", ["senkrecht~perpendicolari", "schief~obliqui", "rund~rotondi"], "Sie treffen sich nie.|Non si incontrano mai."],
+  ["Zwei benachbarte Kanten eines Blattes sind …~Due bordi vicini di un foglio sono …", "senkrecht~perpendicolari", ["parallel~paralleli", "gleich lang~lunghi uguali", "rund~rotondi"], "Die Ecke ist ein rechter Winkel.|L'angolo è retto."],
+  ["Die Schienen einer geraden Bahnstrecke sind …~I binari di un tratto dritto sono …", "parallel~paralleli", ["senkrecht~perpendicolari", "schneidend~incidenti", "gekrümmt~curvi"], "Der Abstand bleibt gleich.|La distanza resta uguale."],
+  ["Wie groß ist der Winkel zwischen zwei senkrechten Geraden?~Quanto misura l'angolo tra due rette perpendicolari?", "90°", ["45°", "180°", "60°"], "Ein rechter Winkel.|Un angolo retto."],
+  ["Womit zeichnet man eine Senkrechte am besten?~Con cosa si disegna meglio una perpendicolare?", "mit dem Geodreieck~con la squadra", ["mit dem Zirkel~con il compasso", "frei Hand~a mano libera", "mit dem Radiergummi~con la gomma"], "Die Mittellinie hilft.|La linea centrale aiuta."],
+  ["Der Abstand zweier paralleler Geraden ist …~La distanza tra due rette parallele è …", "überall gleich~uguale ovunque", ["links größer~maggiore a sinistra", "immer null~sempre zero", "nicht messbar~non misurabile"], "Sonst würden sie sich treffen.|Altrimenti si incontrerebbero."],
+  ["g ⊥ h und h ⊥ k. Dann ist g zu k …~g ⊥ h e h ⊥ k. Allora g rispetto a k è …", "parallel~parallela", ["senkrecht~perpendicolare", "schief~obliqua", "unbekannt~non si sa"], "Zweimal 90°.|Due volte 90°."],
+  ["g ∥ h und k ⊥ g. Dann ist k zu h …~g ∥ h e k ⊥ g. Allora k rispetto a h è …", "senkrecht~perpendicolare", ["parallel~parallela", "schief~obliqua", "deckungsgleich~coincidente"], "Zeichne es auf.|Disegnalo."],
+  ["Zwei Geraden auf dem Blatt, die nicht parallel sind, …~Due rette sul foglio non parallele …", "schneiden sich~si incontrano", ["berühren sich nie~non si toccano mai", "sind gleich~sono uguali", "sind immer senkrecht~sono sempre perpendicolari"], "Man muss sie nur verlängern.|Basta prolungarle."],
+  ["Ein Teil einer Geraden mit zwei Endpunkten heißt …~Una parte di retta con due estremi si chiama …", "Strecke~segmento", ["Gerade~retta", "Halbgerade~semiretta", "Winkel~angolo"], "Sie hat Anfang und Ende.|Ha inizio e fine."],
+  ["Eine Linie mit Anfangspunkt, aber ohne Ende, heißt …~Una linea con un inizio ma senza fine si chiama …", "Halbgerade~semiretta", ["Strecke~segmento", "Gerade~retta", "Kreis~cerchio"], "Wie ein Sonnenstrahl.|Come un raggio di sole."],
+  ["Wie viele Geraden gehen durch zwei verschiedene Punkte?~Quante rette passano per due punti diversi?", "genau eine~esattamente una", ["keine~nessuna", "zwei~due", "unendlich viele~infinite"], "Lege das Lineal an.|Appoggia il righello."],
+  ["Welche Buchstaben-Form hat zwei parallele Striche?~Quale lettera ha due tratti paralleli?", "H", ["V", "X", "L"], "Zwei Striche stehen nebeneinander.|Due tratti stanno affiancati."],
+  ["Welcher Buchstabe hat einen rechten Winkel?~Quale lettera ha un angolo retto?", "L", ["O", "V", "S"], "Wie die Ecke eines Heftes.|Come l'angolo di un quaderno."],
 ]);
 const vierecke = bankDef("m5_vierecke", "Vierecke und Kreis|Quadrilateri e cerchio", [
   ["Vier gleich lange Seiten und vier rechte Winkel:~Quattro lati uguali e quattro angoli retti:", "Quadrat~quadrato", ["Rechteck~rettangolo", "Raute~rombo", "Trapez~trapezio"], "Seiten und Winkel prüfen.|Controlla lati e angoli."],
@@ -115,6 +129,20 @@ const vierecke = bankDef("m5_vierecke", "Vierecke und Kreis|Quadrilateri e cerch
   ["Mindestens ein Paar paralleler Seiten:~Almeno una coppia di lati paralleli:", "Trapez~trapezio", ["Drachen~aquilone", "Kreis~cerchio", "Dreieck~triangolo"], "Zwei Seiten laufen nebeneinander.|Due lati corrono affiancati."],
   ["Der Abstand vom Mittelpunkt zum Kreis heißt …~La distanza dal centro al cerchio si chiama …", "Radius~raggio", ["Durchmesser~diametro", "Sehne~corda", "Umfang~circonferenza"], "Halb so lang wie der Durchmesser.|È metà del diametro."],
   ["Der Radius ist 4 cm. Der Durchmesser ist …~Il raggio è 4 cm. Il diametro è …", "8 cm", ["4 cm", "2 cm", "16 cm"], "Zweimal der Radius.|Due volte il raggio."],
+  ["Wie viele Ecken hat jedes Viereck?~Quanti angoli ha ogni quadrilatero?", "4", ["3", "5", "6"], "Der Name sagt es.|Lo dice il nome."],
+  ["Wie viele Diagonalen hat ein Viereck?~Quante diagonali ha un quadrilatero?", "2", ["1", "4", "6"], "Verbinde gegenüberliegende Ecken.|Unisci gli angoli opposti."],
+  ["Gegenüberliegende Seiten sind parallel, Winkel nicht rechte:~Lati opposti paralleli, angoli non retti:", "Parallelogramm~parallelogramma", ["Quadrat~quadrato", "Kreis~cerchio", "Drachen~aquilone"], "Ein schiefes Rechteck.|Un rettangolo inclinato."],
+  ["Zwei Paare gleich langer Nachbarseiten:~Due coppie di lati vicini uguali:", "Drachen~aquilone", ["Trapez~trapezio", "Rechteck~rettangolo", "Kreis~cerchio"], "Er fliegt im Herbst.|Vola in autunno."],
+  ["Die Strecke durch den Mittelpunkt von Rand zu Rand heißt …~Il segmento che passa per il centro da bordo a bordo si chiama …", "Durchmesser~diametro", ["Radius~raggio", "Sehne nicht durch die Mitte~corda fuori centro", "Tangente~tangente"], "Doppelt so lang wie der Radius.|È il doppio del raggio."],
+  ["Mit welchem Werkzeug zeichnet man einen Kreis?~Con quale strumento si disegna un cerchio?", "Zirkel~compasso", ["Lineal~righello", "Geodreieck~squadra", "Schere~forbici"], "Er hat eine Spitze.|Ha una punta."],
+  ["Der Durchmesser ist 10 cm. Der Radius ist …~Il diametro è 10 cm. Il raggio è …", "5 cm", ["10 cm", "20 cm", "2 cm"], "Die Hälfte.|La metà."],
+  ["Der Radius ist 7 cm. Der Durchmesser ist …~Il raggio è 7 cm. Il diametro è …", "14 cm", ["7 cm", "3,5 cm", "21 cm"], "Zweimal der Radius.|Due volte il raggio."],
+  ["Umfang eines Quadrats mit Seite 3 cm:~Perimetro di un quadrato di lato 3 cm:", "12 cm", ["9 cm", "6 cm", "3 cm"], "Vier Seiten zusammen.|Somma i quattro lati."],
+  ["Umfang eines Rechtecks mit 5 cm und 2 cm:~Perimetro di un rettangolo di 5 cm e 2 cm:", "14 cm", ["10 cm", "7 cm", "20 cm"], "Jede Seite zweimal.|Ogni lato due volte."],
+  ["Welches Viereck ist immer auch ein Rechteck?~Quale quadrilatero è sempre anche un rettangolo?", "Quadrat~quadrato", ["Raute~rombo", "Trapez~trapezio", "Drachen~aquilone"], "Es hat vier rechte Winkel.|Ha quattro angoli retti."],
+  ["Welches Viereck ist immer auch eine Raute?~Quale quadrilatero è sempre anche un rombo?", "Quadrat~quadrato", ["Rechteck~rettangolo", "Trapez~trapezio", "Drachen~aquilone"], "Vier gleich lange Seiten.|Quattro lati uguali."],
+  ["Alle Punkte eines Kreises sind vom Mittelpunkt …~Tutti i punti del cerchio dal centro sono …", "gleich weit entfernt~alla stessa distanza", ["verschieden weit~a distanze diverse", "näher oben~più vicini in alto", "gar nicht entfernt~a distanza zero"], "Der Zirkel bleibt gleich offen.|Il compasso resta aperto uguale."],
+  ["Die vier Winkel eines Rechtecks sind zusammen …~I quattro angoli di un rettangolo insieme fanno …", "360°", ["180°", "90°", "270°"], "4 mal 90°.|4 volte 90°."],
 ]);
 
 const VOCAB = wordsFor(5);
@@ -132,6 +160,8 @@ const SENTENCES = [
   "I get up at seven o'clock", "My sister plays the piano", "We are doing our homework", "Do you like chocolate ice cream", "He does not watch TV",
   "There is a dog in the garden", "They went to school yesterday", "Can I open the window", "She always walks to school", "What are you reading now",
   "My father is cooking dinner", "I have never been to London", "Where does your friend live", "The cat is sleeping under the table",
+  "I like my new bike", "We play football on Sunday", "Is your brother at home", "She has two black cats", "They are not very hungry",
+  "Please open your English books", "How old is your sister", "Tom goes to bed at nine", "There are five apples on the table", "I did not see the film",
 ];
 const engOrder = act("eng5_act_order", T("Englische Sätze bauen|Costruisci la frase inglese"), (level, rng) => {
   const pool = SENTENCES.filter((s) => (level === 1 ? s.split(" ").length <= 5 : level === 2 ? s.split(" ").length <= 6 : true));

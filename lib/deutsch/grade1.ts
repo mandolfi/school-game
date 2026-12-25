@@ -135,6 +135,10 @@ const grossKlein = deDef(1, "Große und kleine Buchstaben", "Lettere maiuscole e
 export const ANIMAL_SOUNDS: { e: string; w: string; sound: string }[] = [
   { e: "🐶", w: "Hund", sound: "Wau wau" }, { e: "🐱", w: "Katze", sound: "Miau" }, { e: "🐄", w: "Kuh", sound: "Muh" },
   { e: "🐑", w: "Schaf", sound: "Mäh" }, { e: "🐓", w: "Hahn", sound: "Kikeriki" }, { e: "🦆", w: "Ente", sound: "Quak quak" },
+  { e: "🐷", w: "Schwein", sound: "Oink oink" }, { e: "🐴", w: "Pferd", sound: "Wiehiii" }, { e: "🐝", w: "Biene", sound: "Summ summ" },
+  { e: "🐭", w: "Maus", sound: "Piep piep" }, { e: "🦁", w: "Löwe", sound: "Roaaar" }, { e: "🫏", w: "Esel", sound: "I-ah" },
+  { e: "🦉", w: "Eule", sound: "Schuhu" }, { e: "🐍", w: "Schlange", sound: "Zisch" }, { e: "🐘", w: "Elefant", sound: "Törööö" },
+  { e: "🐺", w: "Wolf", sound: "Auuuu" }, { e: "🐔", w: "Huhn", sound: "Gack gack" }, { e: "🐸", w: "Frosch", sound: "Quaaak, ribbit" },
 ];
 const tierLaut = deDef(1, "Wer macht das?", "Chi fa questo verso?", "tierlaut", (level, rng) => {
   const a = pickOne(rng, ANIMAL_SOUNDS);
